@@ -1,0 +1,34 @@
+import mongoose from 'mongoose';
+import { config } from './index.js';
+
+const CONNECTION_TIMEOUT_MS = 5000;
+
+export async function connectDb() {
+  if (mongoose.connection.readyState === 1) return mongoose.connection;
+
+  if (config.mongoUri) {
+    try {
+      await mongoose.connect(config.mongoUri, {
+        serverSelectionTimeoutMS: CONNECTION_TIMEOUT_MS,
+        autoIndex: true,
+      });
+      console.log(`[db] Connected to MongoDB at ${config.mongoUri}`);
+      return mongoose.connection;
+    } catch (err) {
+      if (config.isProduction) throw err;
+      console.warn(
+        `[db] Could not connect to ${config.mongoUri} (${err.message}).`,
+      );
+      throw err;
+    }
+  }
+
+  const { MongoMemoryServer } = await import('mongodb-memory-server');
+  const instance = await MongoMemoryServer.create({
+    instance: { dbPath: config.dataDir, storageEngine: 'wiredTiger' },
+  });
+  await mongoose.connect(instance.getUri('rupeesense'), { autoIndex: true });
+  console.log(`[db] Embedded MongoDB running at ${instance.getUri('rupeesense')}`);
+  console.log('[db] NOTE: MONGODB_URI not configured; using embedded MongoDB with local file storage in server/.data');
+  return mongoose.connection;
+}
