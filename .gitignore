@@ -30,3 +30,7 @@ lerna-debug.log*
 *.sw?
 .DS_Store
 Thumbs.db
+
+# Backend data (embedded mongo fallback)
+server/.data/
+
