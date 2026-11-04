@@ -1,191 +1,169 @@
-import React, { useState } from 'react';
-import {
-  PieChart,
-  TrendingUp,
-  Calendar,
-  Layers,
-  ArrowUpRight,
-  ArrowDownRight,
-  Scale,
-  Percent,
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowDownRight, CalendarRange, TrendingDown, TrendingUp, Layers } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import StatCard from '../components/ui/StatCard';
 import ChartCard from '../components/ui/ChartCard';
-import EmptyState from '../components/ui/EmptyState';
-import { useTransactionModal } from '../app/TransactionContext';
+import LoadingSkeleton from '../components/ui/LoadingSkeleton';
+import ErrorState from '../components/ui/ErrorState';
+import { api, ApiRequestError } from '../lib/api';
+import { rupees } from '../lib/money';
 
 export default function AnalyticsPage() {
-  const { openExpenseModal } = useTransactionModal();
-  const [viewMode, setViewMode] = useState('fixture'); // 'fixture' | 'empty'
-  const [period, setPeriod] = useState('month'); // 'week' | 'month' | 'quarter' | 'year'
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    api
+      .get('/dashboard/breakdown')
+      .then((res) => {
+        if (!cancelled) setData(res);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof ApiRequestError ? err.message : 'Failed to load analytics');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Analytics" subtitle="Focused, meaningful spending analytics" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <LoadingSkeleton variant="card" />
+          <LoadingSkeleton variant="card" />
+          <LoadingSkeleton variant="card" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="Analytics" subtitle="Focused, meaningful spending analytics" />
+        <ErrorState title="Could not load analytics" description={error} onRetry={() => window.location.reload()} />
+      </div>
+    );
+  }
+
+  const change = data.weeklyComparison.changePaise;
+  const maxWeek = Math.max(...data.weekSeries.map((d) => d.spentPaise), 1);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Financial Analytics & Trends"
-        subtitle="Visual insights into your income, expenses, and savings rate"
-        actions={
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setViewMode(viewMode === 'fixture' ? 'empty' : 'fixture')}
-              className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium transition-colors flex items-center gap-1.5"
-            >
-              <Layers className="w-3.5 h-3.5 text-slate-400" />
-              <span>Preview: {viewMode === 'fixture' ? 'Sample Data' : 'Empty State'}</span>
-            </button>
-
-            {/* Period selector */}
-            <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-medium">
-              {['week', 'month', 'quarter', 'year'].map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPeriod(p)}
-                  className={`px-3 py-1 rounded-lg capitalize transition-colors ${
-                    period === p ? 'bg-white text-slate-900 shadow-sm font-semibold' : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-          </div>
-        }
+        title="Analytics"
+        subtitle="Focused, meaningful spending analytics"
+        badge="MVP"
       />
 
-      {viewMode === 'empty' ? (
-        <EmptyState
-          icon={PieChart}
-          title="No analytics data available"
-          description="Analytics and spending trends require recorded transactions. Add income or expenses to generate charts."
-          actionLabel="Record Expense"
-          onAction={openExpenseModal}
+      {/* Week comparison cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <StatCard
+          title="Last 7 Days Spend"
+          value={rupees(data.weeklyComparison.thisWeek.totalPaise)}
+          subtitle={`From ${data.weeklyComparison.thisWeek.from}`}
+          icon={ArrowDownRight}
+          variant="expense"
         />
+        <StatCard
+          title="Previous 7 Days"
+          value={rupees(data.weeklyComparison.lastWeek.totalPaise)}
+          subtitle={`From ${data.weeklyComparison.lastWeek.from}`}
+          icon={CalendarRange}
+          variant="default"
+        />
+        <StatCard
+          title="Week-over-Week"
+          value={change === 0 ? 'No change' : rupees(Math.abs(change), { sign: change < 0 })}
+          subtitle={change === 0 ? 'Spending identical' : change < 0 ? 'You spent less than last week' : 'You spent more than last week'}
+          icon={change < 0 ? TrendingDown : TrendingUp}
+          variant={change <= 0 ? 'savings' : 'expense'}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Daily spending, last 7 days */}
+        <ChartCard title="Daily Spending" subtitle="Expense total for each of the last 7 days">
+          <div className="w-full py-2 flex items-end gap-2 h-40">
+            {data.weekSeries.map((d) => (
+              <div key={d.date} className="flex-1 flex flex-col items-center gap-1.5">
+                <div
+                  className="w-full max-w-10 rounded-t-lg bg-[#0F5132] transition-all"
+                  style={{ height: `${Math.max((d.spentPaise / maxWeek) * 100, d.spentPaise > 0 ? 4 : 0)}%` , minHeight: d.spentPaise > 0 ? '4px' : '2px', opacity: d.spentPaise > 0 ? 1 : 0.15 }}
+                />
+                <span className="text-[10px] text-slate-400 font-mono">{d.label}</span>
+              </div>
+            ))}
+          </div>
+        </ChartCard>
+
+        {/* Week comparison list */}
+        <ChartCard title="Weekly Comparison" subtitle="Your last 7 days vs the 7 days before, by category">
+          <div className="w-full py-2 space-y-4">
+            <WeeklyList label="This week" bucket={data.weeklyComparison.thisWeek} color="#0F5132" />
+            <WeeklyList label="Previous week" bucket={data.weeklyComparison.lastWeek} color="#94a3b8" />
+            {data.expenses.items.length === 0 && (
+              <p className="text-[11px] text-slate-400 pt-1">No expenses recorded this period yet.</p>
+            )}
+          </div>
+        </ChartCard>
+      </div>
+
+      {/* Cycle expenses by category */}
+      <ChartCard
+        title="Expenses by Category"
+        subtitle="Current period in focus"
+      >
+        <div className="w-full py-2 space-y-3">
+          {data.expenses.items.length === 0 && <p className="text-xs text-slate-400 text-center py-6">No expenses recorded yet.</p>}
+          {data.expenses.items.map((item) => (
+            <div key={item.categoryId || item.name} className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-slate-700">{item.name}</span>
+                <span className="font-semibold text-slate-900">
+                  {rupees(item.totalPaise)} <span className="text-slate-400 font-normal">({item.share}%)</span>
+                </span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div className="h-full rounded-full" style={{ width: `${item.share}%`, backgroundColor: item.color }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </ChartCard>
+    </div>
+  );
+}
+
+function WeeklyList({ label, bucket, color }) {
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1.5">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          {label} ({bucket.from} → {bucket.to})
+        </span>
+        <span className="text-xs font-bold text-slate-900">{rupees(bucket.totalPaise)}</span>
+      </div>
+      {bucket.items.length === 0 ? (
+        <p className="text-[11px] text-slate-400 pl-0.5">No spending recorded</p>
       ) : (
-        <>
-          {/* Top Analytics Metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard
-              title="Net Cash Flow"
-              value="+₹14,840.00"
-              subtitle="Income exceeds expense"
-              icon={Scale}
-              variant="savings"
-              isFixture={true}
-            />
-            <StatCard
-              title="Savings Retention"
-              value="98.9%"
-              trend="+4.2%"
-              trendDirection="up"
-              trendLabel="vs previous cycle"
-              icon={Percent}
-              variant="default"
-              isFixture={true}
-            />
-            <StatCard
-              title="Top Expense Sector"
-              value="Transport"
-              subtitle="₹80.00 (50.0% of outgo)"
-              icon={ArrowDownRight}
-              variant="expense"
-              isFixture={true}
-            />
-            <StatCard
-              title="Daily Expense Average"
-              value="₹5.16"
-              subtitle="Over 31 calendar days"
-              icon={TrendingUp}
-              variant="default"
-              isFixture={true}
-            />
-          </div>
-
-          {/* Analytics Chart Cards Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Category Breakdown */}
-            <ChartCard
-              title="Category Spending Distribution"
-              subtitle="Share of overall outgo across 3 active categories"
-              isFixture={true}
-            >
-              <div className="w-full py-4 space-y-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-medium text-slate-700 flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#0F5132]" />
-                      Transport (bus, metro)
-                    </span>
-                    <span className="font-semibold text-slate-900">₹80.00 (50.0%)</span>
-                  </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full bg-[#0F5132] rounded-full w-1/2" />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-medium text-slate-700 flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
-                      Food (lunch, groceries)
-                    </span>
-                    <span className="font-semibold text-slate-900">₹60.00 (37.5%)</span>
-                  </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full bg-emerald-600 rounded-full w-[37.5%]" />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-medium text-slate-700 flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-orange-600" />
-                      Snacks (tea, coffee)
-                    </span>
-                    <span className="font-semibold text-slate-900">₹20.00 (12.5%)</span>
-                  </div>
-                  <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full bg-orange-600 rounded-full w-[12.5%]" />
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-slate-400 text-center pt-2">
-                  Recharts interactive tooltips and SVG donuts will be connected in Stage 2.
-                </p>
-              </div>
-            </ChartCard>
-
-            {/* Inflow vs Outflow Comparison */}
-            <ChartCard
-              title="Period Inflow vs Outflow"
-              subtitle="Deterministic comparison for October 2026"
-              isFixture={true}
-            >
-              <div className="w-full py-4 space-y-4">
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-600">Total Income Inflow:</span>
-                    <span className="font-bold text-emerald-700">₹15,000.00</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-600">Total Expense Outflow:</span>
-                    <span className="font-bold text-rose-700">₹160.00</span>
-                  </div>
-                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs font-semibold">
-                    <span className="text-slate-800">Net Retained Balance:</span>
-                    <span className="text-[#0F5132] font-bold">₹14,840.00</span>
-                  </div>
-                </div>
-
-                <div className="text-[11px] text-slate-400 text-center">
-                  All monetary arithmetic performed using exact integer paise units.
-                </div>
-              </div>
-            </ChartCard>
-          </div>
-        </>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          {bucket.items.map((i) => (
+            <span key={i.name} className="text-[11px] text-slate-600 flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: color }} />
+              {i.name}: {rupees(i.totalPaise)}
+            </span>
+          ))}
+        </div>
       )}
     </div>
   );

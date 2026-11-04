@@ -1,123 +1,140 @@
-import React, { useState } from 'react';
-import {
-  Bot,
-  Send,
-  Sparkles,
-  Info,
-  CornerDownLeft,
-  AlertCircle,
-  HelpCircle,
-  Clock,
-} from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Bot, Send, Sparkles, Info, AlertCircle, Loader2, Cpu } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import PrimaryButton from '../components/ui/PrimaryButton';
+import { api, ApiRequestError } from '../lib/api';
 
 export default function AssistantPage() {
   const [messages, setMessages] = useState([
     {
       id: 'msg_welcome',
       sender: 'assistant',
-      text: "Hello! I am your RupeeSense AI Assistant. Once connected in Stage 6, I will query your deterministic financial records to answer questions about spending patterns, monthly comparisons, and simulate 'what-if' budget adjustments.",
-      isFixture: true,
+      engineNote: null,
+      text: "Hello! I am your RupeeSense Money Assistant. Ask me anything about your balance, daily allowance, or spending — every answer is calculated directly from your saved records, never guessed.",
       time: 'Just now',
     },
   ]);
   const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const scrollRef = useRef(null);
 
   const suggestedQuestions = [
+    'What is my current balance?',
+    'How much did I spend today?',
     'How much did I spend on transport this month?',
-    'Compare food spending with last month.',
-    'Which category accounts for most of my expenses?',
-    'What if I reduce snacks spending by ₹10 per working day?',
+    'What is my remaining daily allowance?',
+    'Did I exceed my budget today?',
+    'Which category has the highest spending?',
   ];
 
-  const handleSend = (textToSend) => {
-    const query = textToSend || input;
-    if (!query.trim()) return;
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [messages, sending]);
+
+  const handleSend = async (textToSend) => {
+    const query = (textToSend || input).trim();
+    if (!query || sending) return;
 
     const userMsg = {
       id: `msg_user_${Date.now()}`,
       sender: 'user',
-      text: query.trim(),
+      text: query,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
-
-    // Realistic Stage 1 preview response explaining grounded tool call in Stage 6
-    const aiReply = {
-      id: `msg_ai_${Date.now()}`,
-      sender: 'assistant',
-      text: `[Stage 1 Preview]: You asked: "${query.trim()}". In Stage 6, this question will execute backend arithmetic tools against your user-scoped MongoDB records (e.g. getCategoryTotal, comparePeriods) to provide grounded financial explanations without hallucinations.`,
-      isFixture: true,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    setMessages((prev) => [...prev, userMsg, aiReply]);
+    setMessages((prev) => [...prev, userMsg]);
     setInput('');
+    setSending(true);
+    setError('');
+
+    try {
+      const history = messages.slice(-8).map((m) => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text }));
+      const data = await api.post('/ai/chat', { message: query, history });
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `msg_ai_${Date.now()}`,
+          sender: 'assistant',
+          text: data.reply,
+          engine: data.engine,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+      if (data.notice) {
+        setError(data.notice);
+      }
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : 'The assistant could not respond right now.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       <PageHeader
         title="AI Money Assistant"
-        subtitle="Conversational financial analysis grounded in your verified records"
-        badge="Stage 1 Preview"
+        subtitle="Financial answers grounded in your verified records — deterministic tools, zero hallucinated numbers"
       />
 
-      {/* State Banner */}
-      <div className="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-emerald-950 text-xs flex items-start gap-2.5">
-        <Info className="w-4 h-4 text-[#0F5132] shrink-0 mt-0.5" />
-        <div className="leading-relaxed">
-          <strong>Deterministic AI Grounding:</strong> RupeeSense AI will never guess or hallucinate financial numbers. In Stage 6, it will invoke backend arithmetic tools over your authenticated transactions. No real AI provider key is required for this Stage 1 UI foundation.
+      {error && (
+        <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2.5">
+          <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="leading-relaxed">{error}</div>
         </div>
-      </div>
+      )}
 
       {/* Chat Container */}
-      <div className="bg-white rounded-card border border-slate-200/90 shadow-subtle flex flex-col h-[520px] overflow-hidden">
-        {/* Chat Messages Scroll Area */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+      <div className="bg-white rounded-card border border-slate-200/90 shadow-subtle flex flex-col h-[560px] overflow-hidden">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto p-5 space-y-4">
           {messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex items-start gap-3 ${
-                msg.sender === 'user' ? 'justify-end' : 'justify-start'
-              }`}
-            >
+            <div key={msg.id} className={`flex items-start gap-3 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
               {msg.sender === 'assistant' && (
                 <div className="w-8 h-8 rounded-xl bg-[#0F5132] text-white flex items-center justify-center shrink-0 shadow-sm">
                   <Bot className="w-4 h-4" />
                 </div>
               )}
-
               <div
-                className={`max-w-lg rounded-2xl p-4 text-xs sm:text-sm leading-relaxed ${
+                className={`max-w-lg rounded-2xl p-4 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
                   msg.sender === 'user'
                     ? 'bg-[#0F5132] text-white rounded-tr-none'
                     : 'bg-slate-50 border border-slate-200/80 text-slate-800 rounded-tl-none'
                 }`}
               >
-                {msg.isFixture && (
-                  <span className="inline-block text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 mb-2">
-                    UI Preview
+                {msg.engine && (
+                  <span
+                    className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded mb-2 ${
+                      msg.engine === 'llm' ? 'bg-violet-100 text-violet-800' : 'bg-emerald-100 text-emerald-800'
+                    }`}
+                  >
+                    <Cpu className="w-3 h-3" />
+                    {msg.engine === 'llm' ? 'LLM answer (verified data)' : 'Verified backend calculation'}
                   </span>
                 )}
                 <p>{msg.text}</p>
-                <span
-                  className={`block text-[10px] mt-2 ${
-                    msg.sender === 'user' ? 'text-emerald-100' : 'text-slate-400'
-                  }`}
-                >
-                  {msg.time}
-                </span>
+                <span className={`block text-[10px] mt-2 ${msg.sender === 'user' ? 'text-emerald-100' : 'text-slate-400'}`}>{msg.time}</span>
               </div>
             </div>
           ))}
+
+          {sending && (
+            <div className="flex items-start gap-3 justify-start">
+              <div className="w-8 h-8 rounded-xl bg-[#0F5132] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <Bot className="w-4 h-4" />
+              </div>
+              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl rounded-tl-none p-4 flex items-center gap-2 text-xs text-slate-500">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Checking your records…</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Suggested Chips Area */}
         <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50">
           <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
             <Sparkles className="w-3 h-3 text-[#0F5132]" />
-            <span>Sample Financial Queries</span>
+            <span>Suggested Questions</span>
           </p>
           <div className="flex flex-wrap gap-2">
             {suggestedQuestions.map((q) => (
@@ -125,7 +142,8 @@ export default function AssistantPage() {
                 key={q}
                 type="button"
                 onClick={() => handleSend(q)}
-                className="text-xs px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-subtle transition-all text-left"
+                disabled={sending}
+                className="text-xs px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 border border-slate-200 shadow-subtle transition-all text-left disabled:opacity-50"
               >
                 {q}
               </button>
@@ -146,18 +164,19 @@ export default function AssistantPage() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about spending by category, comparisons, or what-if scenarios..."
+              placeholder="Ask about your balance, spending, categories or daily allowance…"
+              maxLength={500}
               className="flex-1 text-xs sm:text-sm px-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-slate-900 outline-none"
             />
-            <PrimaryButton
-              type="submit"
-              icon={Send}
-              size="md"
-              disabled={!input.trim()}
-            >
+            <PrimaryButton type="submit" icon={Send} size="md" disabled={!input.trim() || sending}>
               Ask
             </PrimaryButton>
           </form>
+          {error && (
+            <p className="text-[10px] text-slate-400 mt-2 flex items-center gap-1">
+              <AlertCircle className="w-3 h-3" /> Errors are surfaced above; none of your financial data leaves the backend except answers.
+            </p>
+          )}
         </div>
       </div>
     </div>

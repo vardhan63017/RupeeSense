@@ -2,7 +2,7 @@ import { createApp } from './app.js';
 import { config } from './config/index.js';
 import { connectDb } from './config/db.js';
 import { startDailySummaryJob } from './jobs/dailySummaryJob.js';
-import { User } from '../models/User.js';
+import { User } from './models/User.js';
 import { generateMissedSummaries } from './services/summaryService.js';
 
 async function catchUpMissedSummaries() {

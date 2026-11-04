@@ -1,65 +1,103 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Receipt,
-  Search,
-  Filter,
   PlusCircle,
   MinusCircle,
-  Calendar,
-  Layers,
-  ArrowUpDown,
-  Tag,
-  CreditCard,
-  CheckCircle2,
+  Trash2,
+  Edit2,
+  AlertTriangle,
 } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import SecondaryButton from '../components/ui/SecondaryButton';
 import EmptyState from '../components/ui/EmptyState';
+import LoadingSkeleton from '../components/ui/LoadingSkeleton';
+import ErrorState from '../components/ui/ErrorState';
 import { useTransactionModal } from '../app/TransactionContext';
-import { fixtureRecentTransactions } from '../features/dashboard/dashboardFixtures';
+import { api, ApiRequestError } from '../lib/api';
+import { rupees } from '../lib/money';
 
 export default function TransactionsPage() {
-  const { openExpenseModal, openIncomeModal } = useTransactionModal();
-  const [viewMode, setViewMode] = useState('fixture'); // 'fixture' | 'empty'
+  const { openExpenseModal, openIncomeModal, openEditModal, closeModal, editingTransaction, dataVersion, bumpDataVersion } =
+    useTransactionModal();
   const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'income' | 'expense'
+  const [typeFilter, setTypeFilter] = useState('all');
   const [selectedTx, setSelectedTx] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [items, setItems] = useState([]);
+  const [totals, setTotals] = useState({ income: 0, expense: 0, balance: 0 });
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
-  const filtered = fixtureRecentTransactions.filter((tx) => {
-    if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
-    if (search && !tx.description.toLowerCase().includes(search.toLowerCase()) && !tx.category.toLowerCase().includes(search.toLowerCase())) {
-      return false;
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      setLoading(true);
+      setError(null);
+      const params = new URLSearchParams();
+      if (search.trim()) params.set('search', search.trim());
+      if (typeFilter !== 'all') params.set('type', typeFilter);
+      params.set('limit', '100');
+      api
+        .get(`/transactions?${params.toString()}`)
+        .then((data) => {
+          if (cancelled) return;
+          setItems(data.items || []);
+          setTotal(data.total || 0);
+          // compute totals from fetched page for context strip
+          const income = data.items.filter((t) => t.type === 'income').reduce((s, t) => s + t.amountPaise, 0);
+          const expense = data.items.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amountPaise, 0);
+          setTotals({ income, expense, balance: data.balancePaise });
+        })
+        .catch((err) => {
+          if (!cancelled) setError(err instanceof ApiRequestError ? err.message : 'Failed to load transactions');
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    }, search ? 250 : 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search, typeFilter, dataVersion, editingTransaction, confirmDelete]);
+
+  // Reopen detail modal after edits so the user sees fresh values.
+  useEffect(() => {
+    if (selectedTx && editingTransaction && selectedTx.id === editingTransaction.id) {
+      const fresh = items.find((t) => t.id === selectedTx.id);
+      if (fresh && fresh !== selectedTx) setSelectedTx(fresh);
     }
-    return true;
-  });
+  }, [items]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleDelete = async () => {
+    if (!selectedTx) return;
+    setDeleting(true);
+    try {
+      await api.delete(`/transactions/${selectedTx.id}`);
+      setSelectedTx(null);
+      setConfirmDelete(false);
+      bumpDataVersion();
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : 'Failed to delete transaction');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <PageHeader
         title="Transactions"
         subtitle="Search, filter, and review your manual financial records"
         actions={
           <>
-            <button
-              type="button"
-              onClick={() => setViewMode(viewMode === 'fixture' ? 'empty' : 'fixture')}
-              className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium transition-colors flex items-center gap-1.5"
-            >
-              <Layers className="w-3.5 h-3.5 text-slate-400" />
-              <span>Preview: {viewMode === 'fixture' ? 'Sample Data' : 'Empty State'}</span>
-            </button>
-            <SecondaryButton
-              icon={MinusCircle}
-              onClick={openExpenseModal}
-            >
+            <SecondaryButton icon={MinusCircle} onClick={openExpenseModal}>
               Add Expense
             </SecondaryButton>
-            <PrimaryButton
-              icon={PlusCircle}
-              onClick={openIncomeModal}
-            >
+            <PrimaryButton icon={PlusCircle} onClick={openIncomeModal}>
               Add Income
             </PrimaryButton>
           </>
@@ -69,57 +107,46 @@ export default function TransactionsPage() {
       {/* Filter and Search Bar */}
       <div className="bg-white rounded-card p-4 border border-slate-200/90 shadow-subtle flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex-1 max-w-md relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <svg className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35" />
+          </svg>
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search description or category..."
+            placeholder="Search description or source..."
             className="w-full text-xs sm:text-sm pl-9 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 outline-none focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20"
           />
         </div>
 
-        {/* Filters */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Type Filter */}
           <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-medium">
-            <button
-              type="button"
-              onClick={() => setTypeFilter('all')}
-              className={`px-2.5 py-1 rounded-lg transition-colors ${
-                typeFilter === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              All
-            </button>
-            <button
-              type="button"
-              onClick={() => setTypeFilter('expense')}
-              className={`px-2.5 py-1 rounded-lg transition-colors ${
-                typeFilter === 'expense' ? 'bg-white text-rose-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Expenses
-            </button>
-            <button
-              type="button"
-              onClick={() => setTypeFilter('income')}
-              className={`px-2.5 py-1 rounded-lg transition-colors ${
-                typeFilter === 'income' ? 'bg-white text-[#0F5132] shadow-sm' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Income
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600">
-            <Calendar className="w-3.5 h-3.5 text-slate-400" />
-            <span>This Month</span>
+            {[
+              ['all', 'All'],
+              ['expense', 'Expenses'],
+              ['income', 'Income'],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setTypeFilter(value)}
+                className={`px-2.5 py-1 rounded-lg transition-colors ${
+                  typeFilter === value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
       </div>
 
-      {viewMode === 'empty' ? (
+      {loading ? (
+        <LoadingSkeleton variant="table" count={5} />
+      ) : error ? (
+        <ErrorState title="Could not load transactions" description={error} onRetry={() => bumpDataVersion()} />
+      ) : items.length === 0 ? (
         <EmptyState
           icon={Receipt}
           title="No transactions found"
@@ -128,17 +155,23 @@ export default function TransactionsPage() {
           onAction={openExpenseModal}
         />
       ) : (
-        /* Transactions Table / List */
         <div className="bg-white rounded-card border border-slate-200/90 shadow-subtle overflow-hidden">
           {/* Summary Strip */}
           <div className="px-5 py-3 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-600 gap-3">
             <span>
-              Showing <strong className="text-slate-900">{filtered.length}</strong> transactions
+              Showing <strong className="text-slate-900">{items.length}</strong>
+              {total > items.length ? ` of ${total}` : ''} transactions
             </span>
             <div className="flex items-center gap-4">
-              <span>Total In: <strong className="text-emerald-700 font-semibold">₹15,000.00</strong></span>
-              <span>Total Out: <strong className="text-rose-700 font-semibold">₹160.00</strong></span>
-              <span>Net: <strong className="text-slate-900 font-semibold">₹14,840.00</strong></span>
+              <span>
+                Total In: <strong className="text-emerald-700 font-semibold">{rupees(totals.income)}</strong>
+              </span>
+              <span>
+                Total Out: <strong className="text-rose-700 font-semibold">{rupees(totals.expense)}</strong>
+              </span>
+              <span>
+                Net Balance: <strong className="text-slate-900 font-semibold">{rupees(totals.balance)}</strong>
+              </span>
             </div>
           </div>
 
@@ -156,42 +189,47 @@ export default function TransactionsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map((tx) => (
+                {items.map((tx) => (
                   <tr
                     key={tx.id}
                     onClick={() => setSelectedTx(tx)}
                     className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
                   >
-                    <td className="py-3.5 px-5 font-mono text-[11px] text-slate-500">
-                      {tx.date}
-                    </td>
-                    <td className="py-3.5 px-3 font-medium text-slate-900">
-                      {tx.description}
-                    </td>
+                    <td className="py-3.5 px-5 font-mono text-[11px] text-slate-500">{tx.transactionDate}</td>
+                    <td className="py-3.5 px-3 font-medium text-slate-900">{tx.description || '—'}</td>
                     <td className="py-3.5 px-3">
                       <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 group-hover:bg-white border border-slate-200/60">
-                        {tx.category}
+                        {tx.categoryName || tx.incomeSource || '—'}
                       </span>
                     </td>
-                    <td className="py-3.5 px-3 text-slate-500">
-                      {tx.paymentMethod}
-                    </td>
-                    <td className={`py-3.5 px-3 text-right font-semibold ${
-                      tx.type === 'income' ? 'text-emerald-700' : 'text-slate-900'
-                    }`}>
+                    <td className="py-3.5 px-3 text-slate-500">{tx.paymentMethod}</td>
+                    <td className={`py-3.5 px-3 text-right font-semibold ${tx.type === 'income' ? 'text-emerald-700' : 'text-slate-900'}`}>
                       {tx.type === 'income' ? '+ ' : '- '}
-                      ₹{tx.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      {rupees(tx.amountPaise)}
                     </td>
-                    <td className="py-3.5 px-5 text-right">
+                    <td className="py-3.5 px-5 text-right whitespace-nowrap">
                       <button
                         type="button"
+                        title="Edit transaction"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openEditModal(tx);
+                        }}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-[#0F5132] hover:bg-slate-100 transition-colors mr-1"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Delete transaction"
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedTx(tx);
+                          setConfirmDelete(true);
                         }}
-                        className="text-[11px] font-semibold text-[#0F5132] hover:underline"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
                       >
-                        Details
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </td>
                   </tr>
@@ -202,29 +240,23 @@ export default function TransactionsPage() {
 
           {/* Mobile Stacked Card View */}
           <div className="sm:hidden divide-y divide-slate-100">
-            {filtered.map((tx) => (
-              <div
-                key={tx.id}
-                onClick={() => setSelectedTx(tx)}
-                className="p-4 flex items-center justify-between gap-3 active:bg-slate-50"
-              >
+            {items.map((tx) => (
+              <div key={tx.id} onClick={() => setSelectedTx(tx)} className="p-4 flex items-center justify-between gap-3 active:bg-slate-50">
                 <div className="space-y-1">
-                  <p className="text-xs font-semibold text-slate-900">{tx.description}</p>
+                  <p className="text-xs font-semibold text-slate-900">{tx.description || '—'}</p>
                   <div className="flex items-center gap-2 text-[11px] text-slate-500">
                     <span className="px-1.5 py-0.2 bg-slate-100 rounded text-slate-600 font-medium">
-                      {tx.category}
+                      {tx.categoryName || tx.incomeSource || '—'}
                     </span>
                     <span>•</span>
                     <span>{tx.paymentMethod}</span>
                     <span>•</span>
-                    <span className="font-mono text-[10px]">{tx.date}</span>
+                    <span className="font-mono text-[10px]">{tx.transactionDate}</span>
                   </div>
                 </div>
-                <div className={`text-xs font-bold shrink-0 ${
-                  tx.type === 'income' ? 'text-emerald-700' : 'text-slate-900'
-                }`}>
+                <div className={`text-xs font-bold shrink-0 ${tx.type === 'income' ? 'text-emerald-700' : 'text-slate-900'}`}>
                   {tx.type === 'income' ? '+ ' : '- '}
-                  ₹{tx.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                  {rupees(tx.amountPaise)}
                 </div>
               </div>
             ))}
@@ -232,8 +264,8 @@ export default function TransactionsPage() {
         </div>
       )}
 
-      {/* Detail Slideout Modal */}
-      {selectedTx && (
+      {/* Detail Modal */}
+      {selectedTx && !confirmDelete && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-card-lg border border-slate-200 shadow-elevated w-full max-w-md p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -247,33 +279,67 @@ export default function TransactionsPage() {
               </button>
             </div>
             <div className="space-y-2 text-xs text-slate-600">
-              <div className="flex justify-between py-1 border-b border-slate-50">
-                <span className="text-slate-400">Description:</span>
-                <span className="font-semibold text-slate-900">{selectedTx.description}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-50">
-                <span className="text-slate-400">Amount:</span>
-                <span className="font-bold text-slate-900">₹{selectedTx.amount.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-50">
-                <span className="text-slate-400">Category/Source:</span>
-                <span className="font-medium text-slate-800">{selectedTx.category}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-50">
-                <span className="text-slate-400">Payment Method:</span>
-                <span>{selectedTx.paymentMethod}</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-slate-400">Date:</span>
-                <span className="font-mono">{selectedTx.date}</span>
-              </div>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-50 text-[11px] text-slate-500">
-              Editing and deletion will connect to Express + MongoDB in Stage 4/5.
+              {[
+                ['Description', selectedTx.description || '—'],
+                ['Amount', rupees(selectedTx.amountPaise)],
+                ['Category / Source', selectedTx.categoryName || selectedTx.incomeSource || '—'],
+                ['Payment Method', selectedTx.paymentMethod],
+                ['Date', selectedTx.transactionDate],
+                ['Source', selectedTx.source || 'manual'],
+              ].map(([label, value]) => (
+                <div key={label} className="flex justify-between py-1 border-b border-slate-50">
+                  <span className="text-slate-400">{label}:</span>
+                  <span className="font-medium text-slate-900 text-right">{value}</span>
+                </div>
+              ))}
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <SecondaryButton size="sm" onClick={() => setSelectedTx(null)}>
-                Dismiss
+              <SecondaryButton
+                size="sm"
+                onClick={() => {
+                  const tx = selectedTx;
+                  setSelectedTx(null);
+                  openEditModal(tx);
+                }}
+              >
+                Edit
+              </SecondaryButton>
+              <SecondaryButton
+                size="sm"
+                variant="outline"
+                onClick={() => setConfirmDelete(true)}
+                className="text-rose-600 border-rose-200 hover:bg-rose-50"
+              >
+                Delete
+              </SecondaryButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Delete */}
+      {selectedTx && confirmDelete && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-card-lg border border-slate-200 shadow-elevated w-full max-w-sm p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4.5 h-4.5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Delete this transaction?</h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  Your balance and budget totals will be recalculated immediately. Deleting affects{' '}
+                  {selectedTx.type === 'income' ? '+ ' : '- '}
+                  {rupees(selectedTx.amountPaise)}.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <SecondaryButton size="sm" onClick={() => setConfirmDelete(false)}>
+                Cancel
+              </SecondaryButton>
+              <SecondaryButton size="sm" onClick={handleDelete} className="bg-rose-600 border-rose-600 text-white hover:bg-rose-700">
+                {deleting ? 'Deleting…' : 'Delete'}
               </SecondaryButton>
             </div>
           </div>

@@ -1,11 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { User, Settings, ShieldCheck, LogOut, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useSession } from '../../app/SessionContext';
 
 export default function ProfileMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
+  const { user, logout } = useSession();
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -17,6 +19,16 @@ export default function ProfileMenu() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const initials = (user?.name || 'U')
+    .split(' ')
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+  const fullName = user?.name || 'Account';
+  const shortName = fullName.split(' ')[0] + (fullName.split(' ')[1] ? ` ${fullName.split(' ')[1][0]}.` : '');
+
   return (
     <div className="relative" ref={dropdownRef}>
       <button
@@ -26,10 +38,10 @@ export default function ProfileMenu() {
         className="flex items-center gap-2 p-1.5 pl-2 pr-2.5 rounded-xl hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#0F5132]/20"
       >
         <div className="w-8 h-8 rounded-lg bg-[#0F5132] text-white flex items-center justify-center font-semibold text-xs shadow-sm">
-          SV
+          {initials}
         </div>
         <div className="hidden sm:block text-left leading-tight">
-          <p className="text-xs font-semibold text-slate-800">Shanmuka V.</p>
+          <p className="text-xs font-semibold text-slate-800">{shortName}</p>
           <p className="text-[10px] text-slate-500">Personal Account</p>
         </div>
         <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
@@ -38,8 +50,8 @@ export default function ProfileMenu() {
       {isOpen && (
         <div className="absolute right-0 mt-2 w-56 bg-white rounded-card-sm border border-slate-200 shadow-elevated z-50 py-1 overflow-hidden animate-in fade-in duration-150">
           <div className="px-4 py-2.5 border-b border-slate-100">
-            <p className="text-xs font-semibold text-slate-900">Shanmuka Vardhana</p>
-            <p className="text-[11px] text-slate-500 truncate">INR Primary Account</p>
+            <p className="text-xs font-semibold text-slate-900 truncate">{fullName}</p>
+            <p className="text-[11px] text-slate-500 truncate">{user?.email || ''}</p>
           </div>
 
           <div className="py-1">
@@ -63,7 +75,7 @@ export default function ProfileMenu() {
               className="w-full text-left px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2.5"
             >
               <Settings className="w-3.5 h-3.5 text-slate-500" />
-              <span>Preferences</span>
+              <span>Budget & Preferences</span>
             </button>
             <button
               type="button"
@@ -83,7 +95,7 @@ export default function ProfileMenu() {
               type="button"
               onClick={() => {
                 setIsOpen(false);
-                alert('Sign out preview (authentication in Stage 4)');
+                logout();
               }}
               className="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 font-medium"
             >

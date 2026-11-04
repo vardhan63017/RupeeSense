@@ -1,0 +1,5 @@
+[db] Embedded MongoDB running at mongodb://127.0.0.1:51747/rupeesense
+[db] NOTE: MONGODB_URI not configured; using embedded MongoDB with local file storage in server/.data
+[server] RupeeSense backend listening on http://localhost:5000 (development)
+[server] Health: GET /health  |  API base: /api
+[jobs] Daily summary scheduler running (checks every minute)

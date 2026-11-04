@@ -24,6 +24,8 @@ export async function connectDb() {
   }
 
   const { MongoMemoryServer } = await import('mongodb-memory-server');
+  const fs = await import('fs');
+  fs.mkdirSync(config.dataDir, { recursive: true });
   const instance = await MongoMemoryServer.create({
     instance: { dbPath: config.dataDir, storageEngine: 'wiredTiger' },
   });

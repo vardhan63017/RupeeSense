@@ -1,34 +1,75 @@
-import React, { useState } from 'react';
-import {
-  Wallet,
-  ArrowUpRight,
-  PlusCircle,
-  Building2,
-  Layers,
-  Sparkles,
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Wallet, ArrowUpRight, PlusCircle, Building2, Sparkles } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import StatCard from '../components/ui/StatCard';
 import ChartCard from '../components/ui/ChartCard';
 import EmptyState from '../components/ui/EmptyState';
+import LoadingSkeleton from '../components/ui/LoadingSkeleton';
+import ErrorState from '../components/ui/ErrorState';
 import { useTransactionModal } from '../app/TransactionContext';
+import { api, ApiRequestError } from '../lib/api';
+import { rupees } from '../lib/money';
 
 export default function IncomePage() {
-  const { openIncomeModal } = useTransactionModal();
-  const [viewMode, setViewMode] = useState('fixture'); // 'fixture' | 'empty'
+  const { openIncomeModal, dataVersion } = useTransactionModal();
+  const [records, setRecords] = useState([]);
+  const [bySource, setBySource] = useState([]);
+  const [cycleIncomePaise, setCycleIncomePaise] = useState(0);
+  const [balancePaise, setBalancePaise] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [cycleLabel, setCycleLabel] = useState('this cycle');
 
-  const sampleIncomeRecords = [
-    {
-      id: 'inc_1',
-      source: 'Salary Allowance',
-      amount: 15000,
-      paymentMethod: 'Bank Transfer',
-      date: '2026-10-01',
-      frequency: 'Monthly Recurring',
-      status: 'Received',
-    },
-  ];
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    Promise.all([
+      api.get('/transactions?type=income&limit=100'),
+      api.get('/dashboard/summary'),
+    ])
+      .then(([txns, summary]) => {
+        if (cancelled) return;
+        setRecords(txns.items || []);
+        setBalancePaise(summary.balancePaise || 0);
+        const b = summary.breakdown?.items ?? [];
+        // incomes breakdown comes from /dashboard/breakdown — fall back to client derivation
+        const srcTotals = {};
+        (txns.items || []).forEach((t) => {
+          const key = t.incomeSource || 'Other';
+          srcTotals[key] = (srcTotals[key] || 0) + t.amountPaise;
+        });
+        const sources = Object.entries(srcTotals).map(([name, totalPaise]) => ({
+          name,
+          totalPaise,
+          share: cycleIncomePaise > 0 ? Math.round((totalPaise / cycleIncomePaise) * 10) / 10 : 100,
+        }));
+        setBySource(sources);
+        const cycleIncome = summary.cycle ? summary.cycle.incomePaise : summary.totalIncomePaise;
+        setCycleIncomePaise(cycleIncome);
+        setCycleLabel(summary.cycle ? `this cycle (from ${summary.cycle.cycleStartDate})` : 'all time');
+        // recompute share with real window totals
+        setBySource(
+          Object.entries(srcTotals).map(([name, totalPaise]) => ({
+            name,
+            totalPaise,
+            share: cycleIncome > 0 ? Math.round((totalPaise / cycleIncome) * 1000) / 10 : 100,
+          })),
+        );
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof ApiRequestError ? err.message : 'Failed to load income records');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dataVersion]);
+
+  const primarySource = bySource[0];
 
   return (
     <div className="space-y-6">
@@ -36,26 +77,24 @@ export default function IncomePage() {
         title="Income Management"
         subtitle="Track income streams, salaries, allowances, and inflows"
         actions={
-          <>
-            <button
-              type="button"
-              onClick={() => setViewMode(viewMode === 'fixture' ? 'empty' : 'fixture')}
-              className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-medium transition-colors flex items-center gap-1.5"
-            >
-              <Layers className="w-3.5 h-3.5 text-slate-400" />
-              <span>Preview: {viewMode === 'fixture' ? 'Sample Data' : 'Empty State'}</span>
-            </button>
-            <PrimaryButton
-              icon={PlusCircle}
-              onClick={openIncomeModal}
-            >
-              Add Income
-            </PrimaryButton>
-          </>
+          <PrimaryButton icon={PlusCircle} onClick={openIncomeModal}>
+            Add Income
+          </PrimaryButton>
         }
       />
 
-      {viewMode === 'empty' ? (
+      {loading ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <LoadingSkeleton variant="card" />
+            <LoadingSkeleton variant="card" />
+            <LoadingSkeleton variant="card" />
+          </div>
+          <LoadingSkeleton variant="table" />
+        </div>
+      ) : error ? (
+        <ErrorState title="Could not load income" description={error} onRetry={() => setRecords([])} />
+      ) : records.length === 0 ? (
         <EmptyState
           icon={Wallet}
           title="No income records registered"
@@ -68,28 +107,25 @@ export default function IncomePage() {
           {/* Income Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <StatCard
-              title="October Total Income"
-              value="₹15,000.00"
-              subtitle="1 Inflow transaction"
+              title={`Income ${cycleLabel}`}
+              value={rupees(cycleIncomePaise)}
+              subtitle={`${records.length} inflow transaction${records.length === 1 ? '' : 's'}`}
               icon={ArrowUpRight}
               variant="income"
-              isFixture={true}
             />
             <StatCard
               title="Primary Source"
-              value="Salary"
-              subtitle="100% of October total"
+              value={primarySource ? primarySource.name : '—'}
+              subtitle={primarySource ? `${primarySource.share}% recorded` : 'No income yet'}
               icon={Building2}
               variant="default"
-              isFixture={true}
             />
             <StatCard
-              title="Recurring Income"
-              value="₹15,000.00"
-              subtitle="Predictable monthly allowance"
+              title="Net Balance"
+              value={rupees(balancePaise)}
+              subtitle="After expenses, all time"
               icon={Sparkles}
               variant="savings"
-              isFixture={true}
             />
           </div>
 
@@ -99,56 +135,47 @@ export default function IncomePage() {
               title="Income Sources Breakdown"
               subtitle="Distribution by revenue channel"
               className="lg:col-span-1"
-              isFixture={true}
             >
               <div className="w-full py-4 space-y-3">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-medium text-slate-700">Salary Allowance</span>
-                  <span className="font-semibold text-slate-900">₹15,000.00 (100%)</span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div className="h-full rounded-full bg-[#0F5132] w-full" />
-                </div>
-                <div className="pt-2 text-[11px] text-slate-400">
-                  Other sources (Freelance, Business, Allowance) can be assigned on new records.
-                </div>
+                {bySource.length === 0 && <p className="text-xs text-slate-400 text-center py-6">No income recorded.</p>}
+                {bySource.map((src) => (
+                  <React.Fragment key={src.name}>
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="font-medium text-slate-700">{src.name}</span>
+                      <span className="font-semibold text-slate-900">
+                        {rupees(src.totalPaise)} ({src.share}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div className="h-full rounded-full bg-[#0F5132]" style={{ width: `${Math.min(src.share, 100)}%` }} />
+                    </div>
+                  </React.Fragment>
+                ))}
               </div>
             </ChartCard>
 
             <div className="lg:col-span-2 bg-white rounded-card p-5 border border-slate-200/90 shadow-subtle flex flex-col justify-between">
               <div>
-                <h3 className="text-base font-semibold text-slate-900 tracking-tight mb-1">
-                  Income History
-                </h3>
-                <p className="text-xs text-slate-500 mb-4">
-                  Saved verified income transactions for the current period
-                </p>
+                <h3 className="text-base font-semibold text-slate-900 tracking-tight mb-1">Income History</h3>
+                <p className="text-xs text-slate-500 mb-4">Saved income transactions, newest first</p>
 
                 <div className="divide-y divide-slate-100">
-                  {sampleIncomeRecords.map((inc) => (
+                  {records.map((inc) => (
                     <div key={inc.id} className="py-3 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs">
-                          ₹
-                        </div>
+                        <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs">₹</div>
                         <div>
-                          <p className="text-xs font-semibold text-slate-900">{inc.source}</p>
+                          <p className="text-xs font-semibold text-slate-900">{inc.incomeSource || 'Other'}</p>
                           <div className="flex items-center gap-2 text-[11px] text-slate-500">
                             <span>{inc.paymentMethod}</span>
                             <span>•</span>
-                            <span className="text-emerald-700 font-medium">{inc.frequency}</span>
-                            <span>•</span>
-                            <span className="font-mono text-[10px]">{inc.date}</span>
+                            <span className="font-mono text-[10px]">{inc.transactionDate}</span>
                           </div>
+                          {inc.description && <p className="text-[11px] text-slate-400 mt-0.5">{inc.description}</p>}
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="text-sm font-bold text-emerald-700">
-                          + ₹{inc.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                        </span>
-                        <span className="block text-[10px] font-medium text-slate-400">
-                          {inc.status}
-                        </span>
+                        <span className="text-sm font-bold text-emerald-700">+ {rupees(inc.amountPaise)}</span>
                       </div>
                     </div>
                   ))}

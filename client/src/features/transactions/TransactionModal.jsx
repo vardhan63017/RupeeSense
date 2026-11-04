@@ -1,71 +1,124 @@
 import React, { useState, useEffect } from 'react';
-import { X, ArrowDownCircle, ArrowUpCircle, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { X, ArrowDownCircle, ArrowUpCircle, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import PrimaryButton from '../../components/ui/PrimaryButton';
 import SecondaryButton from '../../components/ui/SecondaryButton';
+import { api, ApiRequestError } from '../../lib/api';
+import { useTransactionModal } from '../../app/TransactionContext';
+import { formatInputDate } from '../../lib/money';
 
-export default function TransactionModal({
-  isOpen,
-  onClose,
-  initialType = 'expense', // 'expense' | 'income'
-}) {
+const INCOME_SOURCES = ['Salary', 'Allowance', 'Freelance', 'Business', 'Investments', 'Other'];
+const PAYMENT_METHODS = ['UPI', 'Cash', 'Card', 'Bank Transfer', 'Other'];
+
+export default function TransactionModal({ isOpen, onClose, initialType = 'expense' }) {
+  const { editingTransaction: editing, bumpDataVersion } = useTransactionModal();
   const [type, setType] = useState(initialType);
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
-  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(() => formatInputDate(new Date()));
   const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [description, setDescription] = useState('');
+  const [expenseCategories, setExpenseCategories] = useState([]);
   const [error, setError] = useState('');
-  const [previewFeedback, setPreviewFeedback] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [savedNote, setSavedNote] = useState('');
 
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return;
+    setError('');
+    setSavedNote('');
+    setSubmitting(false);
+    if (editing) {
+      setType(editing.type);
+      setAmount((editing.amountPaise / 100).toString());
+      setCategory(editing.type === 'expense' ? editing.categoryId : editing.incomeSource || 'Other');
+      setDate(editing.transactionDate);
+      setPaymentMethod(editing.paymentMethod || 'UPI');
+      setDescription(editing.description || '');
+    } else {
       setType(initialType);
       setAmount('');
-      setCategory(initialType === 'expense' ? 'Food' : 'Salary');
-      setDate(new Date().toISOString().split('T')[0]);
+      setCategory(initialType === 'expense' ? '' : 'Salary');
+      setDate(formatInputDate(new Date()));
       setPaymentMethod('UPI');
       setDescription('');
-      setError('');
-      setPreviewFeedback(null);
     }
-  }, [isOpen, initialType]);
+  }, [isOpen, initialType, editing]);
+
+  // Load active expense categories from the backend.
+  useEffect(() => {
+    let cancelled = false;
+    if (isOpen) {
+      api
+        .get('/categories')
+        .then((data) => {
+          if (!cancelled) setExpenseCategories(data.categories || []);
+        })
+        .catch(() => {
+          if (!cancelled) setExpenseCategories([]);
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const expenseCategories = ['Transport', 'Food', 'Snacks', 'Education', 'Bills', 'Personal', 'Other'];
-  const incomeSources = ['Salary', 'Allowance', 'Freelance', 'Business', 'Investments', 'Other'];
-  const paymentMethods = ['UPI', 'Cash', 'Card', 'Bank Transfer', 'Other'];
+  const categoryOptions =
+    type === 'expense' ? expenseCategories.filter((c) => !c.isArchived) : null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setPreviewFeedback(null);
+    setSavedNote('');
 
     const parsedAmount = parseFloat(amount);
-    if (!amount || isNaN(parsedAmount) || parsedAmount <= 0) {
+    if (!amount || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
       setError('Please enter a valid positive amount in ₹ (Rupees).');
       return;
     }
-
     if (!category) {
-      setError(`Please select a ${type === 'expense' ? 'category' : 'source'}.`);
+      setError(type === 'expense' ? 'Please select a category.' : 'Please select an income source.');
       return;
     }
-
     if (!date) {
       setError('Please select a transaction date.');
       return;
     }
 
-    // In Stage 1, this is an interactive frontend preview. We validate inputs and inform the user honestly.
-    setPreviewFeedback({
-      type,
-      amount: parsedAmount,
-      category,
-      paymentMethod,
-      date,
-      description: description.trim() || 'No description',
-    });
+    setSubmitting(true);
+    try {
+      const payload = {
+        type,
+        amount: parsedAmount,
+        paymentMethod,
+        date: undefined,
+        transactionDate: date,
+        description: description.trim(),
+      };
+      if (type === 'expense') payload.categoryId = category;
+      else payload.incomeSource = category;
+
+      if (editing) {
+        await api.patch(`/transactions/${editing.id}`, payload);
+      } else {
+        await api.post('/transactions', payload);
+      }
+      bumpDataVersion();
+      setSavedNote(
+        editing
+          ? 'Transaction updated. All totals were recalculated.'
+          : `Saved ${type === 'expense' ? 'expense' : 'income'} of ₹${parsedAmount.toFixed(2)}. Balance and daily plan updated.`,
+      );
+      setTimeout(() => {
+        setSavedNote('');
+        onClose?.();
+      }, 900);
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : 'Could not save the transaction. Try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -87,10 +140,10 @@ export default function TransactionModal({
             </div>
             <div>
               <h3 className="text-base font-semibold text-slate-900">
-                {type === 'expense' ? 'Record Expense' : 'Record Income'}
+                {editing ? 'Edit Transaction' : type === 'expense' ? 'Record Expense' : 'Record Income'}
               </h3>
               <p className="text-xs text-slate-500">
-                Stage 1 Interactive Form Preview
+                {editing ? 'Changes recalculate your balance and budget' : 'Saved to your ledger in integer paise'}
               </p>
             </div>
           </div>
@@ -105,41 +158,30 @@ export default function TransactionModal({
         </div>
 
         {/* Modal Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {/* Type Toggle Tabs */}
-          <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => {
-                setType('expense');
-                setCategory('Food');
-                setPreviewFeedback(null);
-              }}
-              className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 ${
-                type === 'expense'
-                  ? 'bg-white text-rose-700 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <ArrowDownCircle className="w-4 h-4" />
-              <span>Expense</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setType('income');
-                setCategory('Salary');
-                setPreviewFeedback(null);
-              }}
-              className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 ${
-                type === 'income'
-                  ? 'bg-white text-[#0F5132] shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <ArrowUpCircle className="w-4 h-4" />
-              <span>Income</span>
-            </button>
+        <form onSubmit={handleSubmit} className="p-6 space-y-4" noValidate>
+          {/* Type Toggle Tabs (disabled while editing: type change not supported) */}
+          <div className={`grid grid-cols-2 p-1 rounded-xl bg-slate-100 text-xs font-semibold ${editing ? 'opacity-60' : ''}`}>
+            {(['expense', 'income']).map((t) => (
+              <button
+                key={t}
+                type="button"
+                disabled={Boolean(editing)}
+                onClick={() => {
+                  setType(t);
+                  setCategory(t === 'expense' ? (categoryOptions?.[0]?.id || '') : 'Salary');
+                }}
+                className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+                  type === t
+                    ? t === 'expense'
+                      ? 'bg-white text-rose-700 shadow-sm'
+                      : 'bg-white text-[#0F5132] shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {t === 'expense' ? <ArrowDownCircle className="w-4 h-4" /> : <ArrowUpCircle className="w-4 h-4" />}
+                <span>{t === 'expense' ? 'Expense' : 'Income'}</span>
+              </button>
+            ))}
           </div>
 
           {/* Amount in INR */}
@@ -148,9 +190,7 @@ export default function TransactionModal({
               Amount (₹ INR) <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
-              <span className="absolute left-3.5 top-2.5 text-slate-400 font-semibold text-sm">
-                ₹
-              </span>
+              <span className="absolute left-3.5 top-2.5 text-slate-400 font-semibold text-sm">₹</span>
               <input
                 type="number"
                 step="0.01"
@@ -163,7 +203,7 @@ export default function TransactionModal({
               />
             </div>
             <p className="text-[11px] text-slate-400 mt-1">
-              Will be saved as integer paise (e.g. ₹60.50 → 6050 paise in database)
+              Saved as integer paise (e.g. ₹60.50 → 6050 paise)
             </p>
           </div>
 
@@ -173,17 +213,32 @@ export default function TransactionModal({
               <label className="block text-xs font-medium text-slate-700 mb-1">
                 {type === 'expense' ? 'Category' : 'Source'} <span className="text-rose-500">*</span>
               </label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-sm text-slate-800 bg-white outline-none"
-              >
-                {(type === 'expense' ? expenseCategories : incomeSources).map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+              {type === 'expense' ? (
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-sm text-slate-800 bg-white outline-none"
+                >
+                  <option value="">Select category…</option>
+                  {(categoryOptions || []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-sm text-slate-800 bg-white outline-none"
+                >
+                  {INCOME_SOURCES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             {/* Payment Method */}
@@ -196,7 +251,7 @@ export default function TransactionModal({
                 onChange={(e) => setPaymentMethod(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-sm text-slate-800 bg-white outline-none"
               >
-                {paymentMethods.map((pm) => (
+                {PAYMENT_METHODS.map((pm) => (
                   <option key={pm} value={pm}>
                     {pm}
                   </option>
@@ -242,32 +297,28 @@ export default function TransactionModal({
             </div>
           )}
 
-          {/* Honest Stage 1 Preview Confirmation Feedback */}
-          {previewFeedback && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[#0F5132] text-xs">
-              <div className="flex items-center gap-1.5 font-semibold text-emerald-800 mb-1">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>Form validated successfully (Preview Mode)</span>
-              </div>
-              <p className="text-slate-600">
-                Ready for {previewFeedback.type.toUpperCase()}: ₹{previewFeedback.amount.toLocaleString('en-IN')} via {previewFeedback.paymentMethod} under {previewFeedback.category}.
-              </p>
-              <p className="text-[11px] text-slate-400 mt-1 italic">
-                Note: In Stage 1, no mock database persistence is simulated. Real records will save via Express + MongoDB in Stage 4/5.
-              </p>
+          {/* Saved Confirmation */}
+          {savedNote && (
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[#0F5132] text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{savedNote}</span>
             </div>
           )}
 
           {/* Action Buttons */}
           <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
-            <SecondaryButton onClick={onClose}>
-              Cancel
-            </SecondaryButton>
-            <PrimaryButton
-              type="submit"
-              variant={type === 'expense' ? 'danger' : 'primary'}
-            >
-              Validate & Preview
+            <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+            <PrimaryButton type="submit" disabled={submitting} variant={type === 'expense' ? 'danger' : 'primary'}>
+              {submitting ? (
+                <span className="flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Saving…
+                </span>
+              ) : editing ? (
+                'Save Changes'
+              ) : (
+                `Save ${type === 'expense' ? 'Expense' : 'Income'}`
+              )}
             </PrimaryButton>
           </div>
         </form>
