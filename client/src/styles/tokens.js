@@ -1,34 +1,36 @@
 /**
- * RupeeSense Design Tokens
- * Direction: Fintech Precision + Selected Bold Editorial Elements
+ * RupeeSense Design Tokens — Light Theme
+ * Direction: Fintech Precision + Hero 61 wave-grid ambience (Originkit)
  */
 
 export const tokens = {
   colors: {
     brand: {
-      primary: '#0F5132',       // Approved Deep Green primary brand colour
-      dark: '#064E3B',          // Approved Dark Emerald accent
-      subtle: '#ECFDF5',        // Soft mint surface
-      border: '#A7F3D0',
+      primary: '#6A00F4',      // Violet primary on light surfaces
+      deep: '#5800CC',         // Deep violet for hover/solid fills
+      dark: '#46009E',         // Darkest violet accent
+      subtle: 'rgba(106, 0, 244, 0.10)', // Soft violet tint surface
+      border: 'rgba(106, 0, 244, 0.30)',
     },
     accent: {
-      income: '#16A34A',        // Green for incoming funds
-      expense: '#DC2626',       // Red for expense deductions
-      savings: '#0D9488',       // Teal for savings
-      warning: '#EA580C',       // Amber/Orange for alerts
-      neutral: '#475569',
+      income: '#6A00F4',       // Violet for incoming funds
+      expense: '#E11D48',      // Rose for expense deductions
+      savings: '#0D9488',      // Teal for savings
+      warning: '#D97706',      // Amber for alerts
+      neutral: '#64748B',
     },
     surface: {
-      page: '#F8FAFC',          // Light neutral background
-      card: '#FFFFFF',          // Clean white surface
-      elevated: '#FFFFFF',
-      subtle: '#F1F5F9',
-      border: '#E2E8F0',
+      page: '#FBFBFD',         // Off-white page background (Hero 61)
+      hero: '#FBFBFD',         // Hero 61 wave-grid canvas backdrop
+      card: '#FFFFFF',         // Elevated white card
+      elevated: '#F4F3F8',
+      subtle: '#F4F3F8',
+      border: '#E7E5EF',
     },
     text: {
-      primary: '#0F172A',       // High contrast readable dark
-      secondary: '#475569',     // Slate for metadata
-      muted: '#94A3B8',         // Subtle captions/placeholders
+      primary: '#0D0D0F',      // Hero 61 ink
+      secondary: '#3B3646',    // Muted plum for body copy
+      muted: '#7A7590',        // Subtle captions/placeholders
       inverse: '#FFFFFF',
     }
   },
@@ -43,8 +45,9 @@ export const tokens = {
     unit: 8, // 8px spacing rhythm
   },
   shadows: {
-    subtle: '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05)',
-    card: '0 2px 8px -2px rgba(15, 23, 42, 0.06), 0 1px 4px -1px rgba(15, 23, 42, 0.04)',
-    elevated: '0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04)',
+    subtle: '0 1px 2px 0 rgba(13, 13, 15, 0.06)',
+    card: '0 4px 16px -4px rgba(13, 13, 15, 0.08), 0 2px 6px -2px rgba(13, 13, 15, 0.05)',
+    elevated: '0 16px 40px -8px rgba(13, 13, 15, 0.14), 0 8px 16px -6px rgba(13, 13, 15, 0.08)',
+    glow: '0 0 24px -4px rgba(106, 0, 244, 0.30)',
   }
 };

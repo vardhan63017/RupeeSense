@@ -8,28 +8,28 @@ export default {
     extend: {
       colors: {
         brand: {
-          50: '#f0fdf4',
-          100: '#dcfce7',
-          200: '#bbf7d0',
-          300: '#86efac',
-          400: '#4ade80',
-          500: '#22c55e',
-          600: '#16a34a',
-          700: '#15803d',
-          800: '#0F5132', // Approved Deep Green primary brand
-          900: '#064E3B', // Approved Dark Emerald accent
-          950: '#022c22',
+          50: '#f5f0ff',
+          100: '#e9deff',
+          200: '#d3b8ff',
+          300: '#b18bff',
+          400: '#8a3dff',
+          500: '#6A00F4', // Approved Violet primary brand (Hero 61 accent)
+          600: '#5800CC',
+          700: '#46009E',
+          800: '#3a0082',
+          900: '#2b0060',
+          950: '#1e0836',
         },
         surface: {
-          DEFAULT: '#ffffff',
-          subtle: '#f8fafc',
-          muted: '#f1f5f9',
-          border: '#e2e8f0',
+          DEFAULT: '#FFFFFF',
+          subtle: '#FBFBFD',
+          muted: '#F4F3F8',
+          border: '#E7E5EF',
         },
         ink: {
-          primary: '#0f172a',
-          secondary: '#475569',
-          muted: '#94a3b8',
+          primary: '#0D0D0F',
+          secondary: '#3B3646',
+          muted: '#7A7590',
         }
       },
       fontFamily: {
@@ -41,9 +41,10 @@ export default {
         'card-sm': '12px',
       },
       boxShadow: {
-        'subtle': '0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05)',
-        'card': '0 2px 8px -2px rgba(15, 23, 42, 0.06), 0 1px 4px -1px rgba(15, 23, 42, 0.04)',
-        'elevated': '0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04)',
+        'subtle': '0 1px 2px 0 rgba(13, 13, 15, 0.06)',
+        'card': '0 4px 16px -4px rgba(13, 13, 15, 0.08), 0 2px 6px -2px rgba(13, 13, 15, 0.05)',
+        'elevated': '0 16px 40px -8px rgba(13, 13, 15, 0.14), 0 8px 16px -6px rgba(13, 13, 15, 0.08)',
+        'glow': '0 0 24px -4px rgba(106, 0, 244, 0.30)',
       }
     },
   },

@@ -10,7 +10,7 @@ export default function ChartCard({
 }) {
   return (
     <div
-      className={`bg-white rounded-card p-5 border border-slate-200/90 shadow-subtle flex flex-col justify-between ${className}`}
+      className={`bg-surface rounded-card p-5 border border-slate-200 shadow-subtle flex flex-col justify-between ${className}`}
     >
       <div className="flex items-start justify-between gap-4 mb-4">
         <div>
@@ -19,7 +19,7 @@ export default function ChartCard({
               {title}
             </h3>
             {isFixture && (
-              <span className="text-[10px] font-medium tracking-wide uppercase px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/60">
+              <span className="text-[10px] font-medium tracking-wide uppercase px-1.5 py-0.5 rounded bg-amber-400/10 text-amber-700 border border-amber-500/30">
                 Fixture Preview
               </span>
             )}

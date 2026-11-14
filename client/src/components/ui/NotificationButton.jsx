@@ -80,21 +80,21 @@ export default function NotificationButton() {
           if (!isOpen) load();
         }}
         aria-label="View notifications"
-        className="relative p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#0F5132]/20"
+        className="relative p-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#6A00F4]/20"
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#0F5132] text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white">
+          <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#6A00F4] text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 bg-white rounded-card-sm border border-slate-200 shadow-elevated z-50 overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <div className="absolute right-0 mt-2 w-80 bg-surface rounded-card-sm border border-slate-200 shadow-elevated z-50 overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-200/70 flex items-center justify-between">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Notifications</h4>
-            <span className="text-[11px] text-emerald-700 font-medium flex items-center gap-1">
+            <span className="text-[11px] text-[#6A00F4] font-medium flex items-center gap-1">
               {unreadCount === 0 ? (
                 <>
                   <CheckCheck className="w-3.5 h-3.5" /> All caught up
@@ -107,10 +107,10 @@ export default function NotificationButton() {
             </span>
           </div>
 
-          <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
-            {loading && <div className="p-4 text-xs text-slate-400 text-center">Loading…</div>}
+          <div className="divide-y divide-slate-200 max-h-80 overflow-y-auto">
+            {loading && <div className="p-4 text-xs text-slate-500 text-center">Loading…</div>}
             {!loading && items.length === 0 && (
-              <div className="p-4 text-xs text-slate-400 text-center leading-relaxed">
+              <div className="p-4 text-xs text-slate-500 text-center leading-relaxed">
                 No notifications yet.
                 <br />
                 Your daily money summary will appear here every evening.
@@ -126,7 +126,7 @@ export default function NotificationButton() {
                 >
                   <div
                     className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                      n.type === 'alert' ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-[#0F5132]'
+                      n.type === 'alert' ? 'bg-rose-500/10 text-rose-600' : 'bg-violet-500/10 text-[#6A00F4]'
                     }`}
                   >
                     {iconFor(n.type)}
@@ -134,14 +134,14 @@ export default function NotificationButton() {
                   <div className="text-xs">
                     <p className="font-medium text-slate-800">{n.title}</p>
                     <p className="text-slate-500 mt-0.5 leading-relaxed">{n.body}</p>
-                    <span className="text-[10px] text-slate-400 mt-1 block">{timeAgo(n.createdAt)}</span>
+                    <span className="text-[10px] text-slate-500 mt-1 block">{timeAgo(n.createdAt)}</span>
                   </div>
-                  {!n.read && <span className="w-2 h-2 rounded-full bg-[#0F5132] shrink-0 mt-1" />}
+                  {!n.read && <span className="w-2 h-2 rounded-full bg-[#6A00F4] shrink-0 mt-1" />}
                 </button>
               ))}
           </div>
 
-          <div className="px-4 py-2.5 bg-slate-50/80 border-t border-slate-100 text-center">
+          <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-200/70 text-center">
             <span className="text-[11px] text-slate-500">Daily summaries are generated from your real records</span>
           </div>
         </div>

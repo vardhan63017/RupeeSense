@@ -21,7 +21,7 @@ export default function CategoriesPage() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
   const [newCatName, setNewCatName] = useState('');
-  const [newCatColor, setNewCatColor] = useState('#0F5132');
+  const [newCatColor, setNewCatColor] = useState('#6A00F4');
   const [modalError, setModalError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -47,7 +47,7 @@ export default function CategoriesPage() {
   const openAdd = () => {
     setEditTarget(null);
     setNewCatName('');
-    setNewCatColor('#0F5132');
+    setNewCatColor('#6A00F4');
     setModalError('');
     setIsAddModalOpen(true);
   };
@@ -116,8 +116,8 @@ export default function CategoriesPage() {
               onClick={() => setShowArchived(!showArchived)}
               className={`text-xs px-2.5 py-1.5 rounded-lg border font-medium transition-colors flex items-center gap-1.5 ${
                 showArchived
-                  ? 'bg-[#0F5132] text-white border-[#0F5132]'
-                  : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-600'
+                  ? 'bg-[#6A00F4] text-white border-violet-500'
+                  : 'border-slate-200 bg-surface hover:bg-slate-50 text-slate-700'
               }`}
             >
               <Archive className="w-3.5 h-3.5" />
@@ -153,18 +153,18 @@ export default function CategoriesPage() {
             return (
               <div
                 key={cat.id}
-                className={`bg-white rounded-card p-5 border shadow-subtle hover:shadow-card transition-all duration-200 flex flex-col justify-between ${
-                  cat.isArchived ? 'border-slate-200 opacity-75' : 'border-slate-200/90'
+                className={`bg-surface rounded-card p-5 border shadow-subtle hover:shadow-card transition-all duration-200 flex flex-col justify-between ${
+                  cat.isArchived ? 'border-slate-200 opacity-75' : 'border-slate-200'
                 }`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-sm" style={{ backgroundColor: cat.color }}>
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-xs" style={{ backgroundColor: cat.color }}>
                       <Tags className="w-5 h-5 stroke-[2]" />
                     </div>
                     <span
                       className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
-                        cat.isArchived ? 'bg-slate-200 text-slate-500' : 'bg-slate-100 text-slate-600'
+                        cat.isArchived ? 'bg-slate-200 text-slate-500' : 'bg-slate-100 text-slate-700'
                       }`}
                     >
                       {cat.isArchived ? 'Archived' : `${stats.share}% of cycle`}
@@ -176,9 +176,9 @@ export default function CategoriesPage() {
                   </p>
                 </div>
 
-                <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
+                <div className="mt-5 pt-3 border-t border-slate-200/70 flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] uppercase font-semibold text-slate-400 block">
+                    <span className="text-[10px] uppercase font-semibold text-slate-500 block">
                       {cat.isArchived ? 'Spent (cycle)' : 'Spent this cycle'}
                     </span>
                     <span className="text-sm font-bold text-slate-900">{rupees(stats.totalPaise)}</span>
@@ -189,7 +189,7 @@ export default function CategoriesPage() {
                       type="button"
                       title="Edit category"
                       onClick={() => openEdit(cat)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-colors"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
@@ -198,7 +198,7 @@ export default function CategoriesPage() {
                         type="button"
                         title="Restore category"
                         onClick={() => handleRestore(cat)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors text-[11px] font-semibold"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-[#6A00F4] hover:bg-violet-500/10 transition-colors text-[11px] font-semibold"
                       >
                         Restore
                       </button>
@@ -207,7 +207,7 @@ export default function CategoriesPage() {
                         type="button"
                         title="Archive category (never deletes historical transactions)"
                         onClick={() => handleArchive(cat)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 transition-colors"
                       >
                         <Archive className="w-3.5 h-3.5" />
                       </button>
@@ -223,7 +223,7 @@ export default function CategoriesPage() {
       {/* Add/Edit Category Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-card-lg border border-slate-200 shadow-elevated w-full max-w-md p-6 space-y-4">
+          <div className="bg-surface rounded-card-lg border border-slate-200 shadow-elevated w-full max-w-md p-6 space-y-4">
             <h3 className="text-base font-semibold text-slate-900">{editTarget ? 'Edit Category' : 'Create New Category'}</h3>
             <form onSubmit={handleSave} className="space-y-4" noValidate>
               <div>
@@ -234,7 +234,7 @@ export default function CategoriesPage() {
                   placeholder="e.g. Healthcare, Fitness"
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-sm text-slate-900 outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-[#6A00F4]/20 text-sm text-slate-900 outline-none"
                 />
               </div>
               <div>
@@ -251,13 +251,13 @@ export default function CategoriesPage() {
               </div>
 
               {modalError && (
-                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-1.5">
+                <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs flex items-center gap-1.5">
                   <AlertCircle className="w-4 h-4 text-rose-500" />
                   <span>{modalError}</span>
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200/70">
                 <SecondaryButton onClick={() => setIsAddModalOpen(false)}>Cancel</SecondaryButton>
                 <PrimaryButton type="submit" disabled={busy || !newCatName.trim()}>
                   {busy ? 'Saving…' : editTarget ? 'Save Changes' : 'Save Category'}

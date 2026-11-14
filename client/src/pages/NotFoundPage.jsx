@@ -8,7 +8,7 @@ export default function NotFoundPage() {
 
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center text-center p-6">
-      <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4 border border-amber-200">
+      <div className="w-14 h-14 rounded-2xl bg-amber-400/10 text-amber-600 flex items-center justify-center mb-4 border border-amber-500/30">
         <AlertTriangle className="w-7 h-7" />
       </div>
       <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-2">
@@ -19,7 +19,7 @@ export default function NotFoundPage() {
       </p>
       <PrimaryButton
         icon={Home}
-        onClick={() => navigate('/')}
+        onClick={() => navigate('/dashboard')}
       >
         Back to Overview
       </PrimaryButton>

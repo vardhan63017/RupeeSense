@@ -104,12 +104,12 @@ export default function DashboardPage() {
         <>
           {/* Daily Money Plan Strip */}
           {!daily?.hasPlan ? (
-            <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 text-amber-900 text-xs flex items-center justify-between gap-2">
+            <div className="p-4 rounded-xl bg-amber-400/10 border border-amber-500/30 text-amber-800 text-xs flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>
                   <strong>Daily plan not configured.</strong> Set your monthly income in{' '}
-                  <button type="button" onClick={() => navigate('/settings')} className="underline font-semibold hover:text-amber-950">
+                  <button type="button" onClick={() => navigate('/settings')} className="underline font-semibold hover:text-amber-900">
                     Settings
                   </button>{' '}
                   to unlock your daily allowance tracking.
@@ -117,14 +117,14 @@ export default function DashboardPage() {
               </div>
             </div>
           ) : daily.dayNumber !== null && (
-            <div className="rounded-card p-5 border border-slate-200/90 shadow-subtle bg-white">
+            <div className="rounded-card p-5 border border-slate-200 shadow-subtle bg-surface">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-3">
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold text-slate-900">
                       Daily Money Plan — Day {daily.dayNumber} of {daily.cycleDays}
                     </h3>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 uppercase">
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 uppercase">
                       {daily.mode} mode
                     </span>
                   </div>
@@ -134,7 +134,7 @@ export default function DashboardPage() {
                 </div>
                 <span
                   className={`shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full ${
-                    daily.status === 'exceeded' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-50 text-[#0F5132]'
+                    daily.status === 'exceeded' ? 'bg-rose-500/15 text-rose-600' : 'bg-violet-500/10 text-[#6A00F4]'
                   }`}
                 >
                   {daily.status === 'exceeded'
@@ -144,7 +144,7 @@ export default function DashboardPage() {
               </div>
               <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all duration-500 ${daily.status === 'exceeded' ? 'bg-rose-500' : 'bg-[#0F5132]'}`}
+                  className={`h-full rounded-full transition-all duration-500 ${daily.status === 'exceeded' ? 'bg-rose-500' : 'bg-[#6A00F4]'}`}
                   style={{
                     width: `${Math.min(100, daily.allowancePaise > 0 ? (daily.spentPaise / daily.allowancePaise) * 100 : daily.spentPaise > 0 ? 100 : 0)}%`,
                   }}
@@ -154,7 +154,7 @@ export default function DashboardPage() {
                 <span>
                   Planned so far: <strong className="text-slate-700">{rupees(daily.plannedCumulativePaise)}</strong> · Actual: <strong className="text-slate-700">{rupees(daily.actualCumulativePaise)}</strong>
                 </span>
-                <span className={daily.cumulativeVariancePaise >= 0 ? 'text-emerald-700 font-semibold' : 'text-rose-700 font-semibold'}>
+                <span className={daily.cumulativeVariancePaise >= 0 ? 'text-[#6A00F4] font-semibold' : 'text-rose-600 font-semibold'}>
                   Cumulative position: {daily.cumulativeVariancePaise >= 0 ? '' : '-'}
                   {rupees(Math.abs(daily.cumulativeVariancePaise))} {daily.cumulativeVariancePaise >= 0 ? 'ahead of plan' : 'behind plan'}
                 </span>
@@ -205,15 +205,15 @@ export default function DashboardPage() {
           </div>
 
           {/* AI Insight Panel */}
-          <div className="rounded-card p-5 bg-gradient-to-r from-emerald-950 via-[#0F5132] to-[#064E3B] text-white shadow-card relative overflow-hidden">
-            <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-white/5 transform skew-x-12 pointer-events-none" />
+          <div className="rounded-card p-5 bg-gradient-to-r from-[#2B0060] via-[#6A00F4] to-[#5800CC] text-white shadow-card relative overflow-hidden">
+            <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-slate-50 transform skew-x-12 pointer-events-none" />
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1.5 max-w-2xl">
                 <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center text-emerald-300">
+                  <span className="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center text-violet-100">
                     <Sparkles className="w-3.5 h-3.5" />
                   </span>
-                  <span className="text-xs font-semibold tracking-wider uppercase text-emerald-200">
+                  <span className="text-xs font-semibold tracking-wider uppercase text-violet-200">
                     Today&apos;s Money Insight
                   </span>
                 </div>
@@ -224,7 +224,7 @@ export default function DashboardPage() {
                       : `${rupees(daily.variancePaise)} of today's allowance unspent`
                     : 'Set up your daily money plan to unlock insights'}
                 </h3>
-                <p className="text-xs text-emerald-100/90 leading-relaxed">
+                <p className="text-xs text-violet-100/90 leading-relaxed">
                   {summary.breakdown.items.length > 0
                     ? `${summary.breakdown.items[0].name} is your top spending category (${rupees(summary.breakdown.items[0].totalPaise)}, ${summary.breakdown.items[0].share}% of cycle spending). Net balance: ${rupees(summary.balancePaise)}.`
                     : `No expenses recorded this cycle yet. Net balance: ${rupees(summary.balancePaise)}.`}
@@ -233,7 +233,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => navigate('/assistant')}
-                className="inline-flex items-center justify-center gap-2 text-xs font-semibold px-4 py-2.5 rounded-xl bg-white text-[#0F5132] hover:bg-emerald-50 transition-colors shadow-sm shrink-0"
+                className="inline-flex items-center justify-center gap-2 text-xs font-semibold px-4 py-2.5 rounded-xl bg-white text-[#6A00F4] hover:bg-violet-50 transition-colors shadow-xs shrink-0"
               >
                 <span>Ask RupeeSense AI</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -251,7 +251,7 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => navigate('/categories')}
-                  className="text-xs text-[#0F5132] font-semibold hover:underline"
+                  className="text-xs text-[#6A00F4] font-semibold hover:underline"
                 >
                   Manage Categories
                 </button>
@@ -259,14 +259,14 @@ export default function DashboardPage() {
             >
               <div className="w-full py-2 space-y-3.5">
                 {summary.breakdown.items.length === 0 && (
-                  <p className="text-xs text-slate-400 text-center py-6">No expenses this cycle yet.</p>
+                  <p className="text-xs text-slate-500 text-center py-6">No expenses this cycle yet.</p>
                 )}
                 {summary.breakdown.items.map((item) => (
                   <div key={item.categoryId || item.name} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-slate-700">{item.name}</span>
                       <span className="font-semibold text-slate-900">
-                        {rupees(item.totalPaise)} <span className="text-slate-400 font-normal">({item.share}%)</span>
+                        {rupees(item.totalPaise)} <span className="text-slate-500 font-normal">({item.share}%)</span>
                       </span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -285,7 +285,7 @@ export default function DashboardPage() {
               title="Planned vs Actual Spending"
               subtitle="Cumulative budget position across elapsed cycle days"
               action={
-                <button type="button" onClick={() => navigate('/analytics')} className="text-xs text-[#0F5132] font-semibold hover:underline">
+                <button type="button" onClick={() => navigate('/analytics')} className="text-xs text-[#6A00F4] font-semibold hover:underline">
                   Deep Analytics
                 </button>
               }
@@ -294,14 +294,14 @@ export default function DashboardPage() {
                 {summary.series.length > 0 && summary.series.some((p) => p.actualCumulativePaise > 0 || p.plannedCumulativePaise > 0) ? (
                   <CumulativeChart series={summary.series} />
                 ) : (
-                  <p className="text-xs text-slate-400 text-center py-10">Your cycle just started — charts appear as days pass.</p>
+                  <p className="text-xs text-slate-500 text-center py-10">Your cycle just started — charts appear as days pass.</p>
                 )}
                 <div className="flex items-center justify-center gap-4 text-[11px] text-slate-500 pt-2">
                   <span className="flex items-center gap-1.5">
                     <span className="w-3 h-0.5 bg-slate-400 inline-block rounded" /> Planned
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span className="w-3 h-0.5 bg-[#0F5132] inline-block rounded" /> Actual
+                    <span className="w-3 h-0.5 bg-[#6A00F4] inline-block rounded" /> Actual
                   </span>
                 </div>
               </div>
@@ -309,7 +309,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Recent Transactions List */}
-          <div className="bg-white rounded-card p-5 border border-slate-200/90 shadow-subtle">
+          <div className="bg-surface rounded-card p-5 border border-slate-200 shadow-subtle">
             <div className="flex items-center justify-between gap-4 mb-4">
               <div>
                 <h3 className="text-base font-semibold text-slate-900 tracking-tight">Recent Transactions</h3>
@@ -318,7 +318,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => navigate('/transactions')}
-                className="text-xs text-[#0F5132] font-semibold hover:underline flex items-center gap-1"
+                className="text-xs text-[#6A00F4] font-semibold hover:underline flex items-center gap-1"
               >
                 <span>View All</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -326,14 +326,14 @@ export default function DashboardPage() {
             </div>
 
             {summary.recentTransactions.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-8">No transactions recorded yet.</p>
+              <p className="text-xs text-slate-500 text-center py-8">No transactions recorded yet.</p>
             ) : (
               <>
                 {/* Desktop Table */}
                 <div className="hidden sm:block overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase tracking-wider">
+                      <tr className="border-b border-slate-200/70 text-slate-500 font-semibold uppercase tracking-wider">
                         <th className="pb-3 pl-1">Date</th>
                         <th className="pb-3">Description</th>
                         <th className="pb-3">Category</th>
@@ -341,9 +341,9 @@ export default function DashboardPage() {
                         <th className="pb-3 text-right pr-1">Amount</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-200">
                       {summary.recentTransactions.map((tx) => (
-                        <tr key={tx._id} className="hover:bg-slate-50/80 transition-colors">
+                        <tr key={tx._id} className="hover:bg-slate-50 transition-colors">
                           <td className="py-3 pl-1 text-slate-500 font-mono text-[11px]">{tx.transactionDate}</td>
                           <td className="py-3 font-medium text-slate-900">{tx.description || '—'}</td>
                           <td className="py-3">
@@ -352,7 +352,7 @@ export default function DashboardPage() {
                             </span>
                           </td>
                           <td className="py-3 text-slate-500">{tx.paymentMethod}</td>
-                          <td className={`py-3 text-right pr-1 font-semibold ${tx.type === 'income' ? 'text-emerald-700' : 'text-slate-900'}`}>
+                          <td className={`py-3 text-right pr-1 font-semibold ${tx.type === 'income' ? 'text-[#6A00F4]' : 'text-slate-900'}`}>
                             {tx.type === 'income' ? '+ ' : '- '}
                             {rupees(tx.amountPaise, { sign: false })}
                           </td>
@@ -363,7 +363,7 @@ export default function DashboardPage() {
                 </div>
 
                 {/* Mobile Stacked Rows */}
-                <div className="sm:hidden divide-y divide-slate-100">
+                <div className="sm:hidden divide-y divide-slate-200">
                   {summary.recentTransactions.map((tx) => (
                     <div key={tx._id} className="py-3 flex items-center justify-between gap-3">
                       <div className="space-y-0.5">
@@ -376,7 +376,7 @@ export default function DashboardPage() {
                           <span className="font-mono text-[10px]">{tx.transactionDate}</span>
                         </div>
                       </div>
-                      <div className={`text-xs font-bold shrink-0 ${tx.type === 'income' ? 'text-emerald-700' : 'text-slate-900'}`}>
+                      <div className={`text-xs font-bold shrink-0 ${tx.type === 'income' ? 'text-[#6A00F4]' : 'text-slate-900'}`}>
                         {tx.type === 'income' ? '+ ' : '- '}
                         {rupees(tx.amountPaise)}
                       </div>
@@ -410,11 +410,10 @@ function CumulativeChart({ series }) {
       {[0.25, 0.5, 0.75].map((f) => (
         <line key={f} x1={pad.left} x2={width - pad.right} y1={y(maxVal * f)} y2={y(maxVal * f)} stroke="#f1f5f9" strokeWidth="1" />
       ))}
-      <polygon points={area} fill="#0F5132" opacity="0.08" />
-      <polyline points={line('plannedCumulativePaise')} fill="none" stroke="#94a3b8" strokeWidth="2" strokeDasharray="5,4" />
-      <polyline points={line('actualCumulativePaise')} fill="none" stroke="#0F5132" strokeWidth="2.5" />
+      <polygon points={area} fill="#6A00F4" opacity="0.08" />
+      <polyline points={line('plannedCumulativePaise')} fill="none" stroke="#94a3b8" strokeWidth="2" strokeDasharray="5,4" />      <polyline points={line('actualCumulativePaise')} fill="none" stroke="#6A00F4" strokeWidth="2.5" />
       {series.map((p, i) => (
-        <circle key={p.date} cx={px(i)} cy={y(p.actualCumulativePaise)} r="2.5" fill="#0F5132" />
+        <circle key={p.date} cx={px(i)} cy={y(p.actualCumulativePaise)} r="2.5" fill="#6A00F4" />
       ))}
       {/* x labels: first / mid / last */}
       {[0, Math.floor(series.length / 2), series.length - 1]

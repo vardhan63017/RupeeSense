@@ -137,7 +137,7 @@ export default function IncomePage() {
               className="lg:col-span-1"
             >
               <div className="w-full py-4 space-y-3">
-                {bySource.length === 0 && <p className="text-xs text-slate-400 text-center py-6">No income recorded.</p>}
+                {bySource.length === 0 && <p className="text-xs text-slate-500 text-center py-6">No income recorded.</p>}
                 {bySource.map((src) => (
                   <React.Fragment key={src.name}>
                     <div className="flex justify-between items-center text-xs">
@@ -147,23 +147,23 @@ export default function IncomePage() {
                       </span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                      <div className="h-full rounded-full bg-[#0F5132]" style={{ width: `${Math.min(src.share, 100)}%` }} />
+                      <div className="h-full rounded-full bg-[#6A00F4]" style={{ width: `${Math.min(src.share, 100)}%` }} />
                     </div>
                   </React.Fragment>
                 ))}
               </div>
             </ChartCard>
 
-            <div className="lg:col-span-2 bg-white rounded-card p-5 border border-slate-200/90 shadow-subtle flex flex-col justify-between">
+            <div className="lg:col-span-2 bg-surface rounded-card p-5 border border-slate-200 shadow-subtle flex flex-col justify-between">
               <div>
                 <h3 className="text-base font-semibold text-slate-900 tracking-tight mb-1">Income History</h3>
                 <p className="text-xs text-slate-500 mb-4">Saved income transactions, newest first</p>
 
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-slate-200">
                   {records.map((inc) => (
                     <div key={inc.id} className="py-3 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs">₹</div>
+                        <div className="w-9 h-9 rounded-xl bg-violet-500/10 text-[#6A00F4] flex items-center justify-center font-bold text-xs">₹</div>
                         <div>
                           <p className="text-xs font-semibold text-slate-900">{inc.incomeSource || 'Other'}</p>
                           <div className="flex items-center gap-2 text-[11px] text-slate-500">
@@ -171,18 +171,18 @@ export default function IncomePage() {
                             <span>•</span>
                             <span className="font-mono text-[10px]">{inc.transactionDate}</span>
                           </div>
-                          {inc.description && <p className="text-[11px] text-slate-400 mt-0.5">{inc.description}</p>}
+                          {inc.description && <p className="text-[11px] text-slate-500 mt-0.5">{inc.description}</p>}
                         </div>
                       </div>
                       <div className="text-right">
-                        <span className="text-sm font-bold text-emerald-700">+ {rupees(inc.amountPaise)}</span>
+                        <span className="text-sm font-bold text-[#6A00F4]">+ {rupees(inc.amountPaise)}</span>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex justify-end">
+              <div className="pt-4 border-t border-slate-200/70 flex justify-end">
                 <PrimaryButton size="sm" onClick={openIncomeModal} icon={PlusCircle}>
                   Add Another Income
                 </PrimaryButton>

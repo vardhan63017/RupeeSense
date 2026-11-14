@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import AppShell from '../components/layout/AppShell';
 import { useSession } from '../app/SessionContext';
+import LandingPage from '../pages/LandingPage';
 import DashboardPage from '../pages/DashboardPage';
 import TransactionsPage from '../pages/TransactionsPage';
 import IncomePage from '../pages/IncomePage';
@@ -21,31 +22,35 @@ function RequireAuth({ children }) {
 
 function GuestOnly({ children }) {
   const { status } = useSession();
-  if (status === 'authenticated') return <Navigate to="/" replace />;
+  if (status === 'authenticated') return <Navigate to="/dashboard" replace />;
   return children;
 }
 
 export default function AppRoutes() {
   return (
     <Routes>
+      {/* Public landing page — Originkit Light Cables hero */}
+      <Route path="/" element={<LandingPage />} />
+
       <Route path="/login" element={<GuestOnly><AuthPage mode="login" /></GuestOnly>} />
       <Route path="/register" element={<GuestOnly><AuthPage mode="register" /></GuestOnly>} />
+
+      {/* Pathless authed layout — keeps all legacy URLs (/transactions, /settings, …) */}
       <Route
-        path="/"
         element={
           <RequireAuth>
             <AppShell />
           </RequireAuth>
         }
       >
-        <Route index element={<DashboardPage />} />
-        <Route path="overview" element={<Navigate to="/" replace />} />
-        <Route path="transactions" element={<TransactionsPage />} />
-        <Route path="income" element={<IncomePage />} />
-        <Route path="categories" element={<CategoriesPage />} />
-        <Route path="analytics" element={<AnalyticsPage />} />
-        <Route path="assistant" element={<AssistantPage />} />
-        <Route path="settings" element={<SettingsPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/overview" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/transactions" element={<TransactionsPage />} />
+        <Route path="/income" element={<IncomePage />} />
+        <Route path="/categories" element={<CategoriesPage />} />
+        <Route path="/analytics" element={<AnalyticsPage />} />
+        <Route path="/assistant" element={<AssistantPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

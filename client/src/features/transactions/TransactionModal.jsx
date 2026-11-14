@@ -124,16 +124,16 @@ export default function TransactionModal({ isOpen, onClose, initialType = 'expen
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div
-        className="relative bg-white rounded-card-lg border border-slate-200 shadow-elevated w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="relative bg-surface rounded-card-lg border border-slate-200 shadow-elevated w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         role="dialog"
         aria-modal="true"
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/70 bg-slate-50">
           <div className="flex items-center gap-2.5">
             <div
               className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                type === 'expense' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
+                type === 'expense' ? 'bg-rose-500/15 text-rose-600' : 'bg-violet-500/15 text-[#6A00F4]'
               }`}
             >
               {type === 'expense' ? <ArrowDownCircle className="w-5 h-5" /> : <ArrowUpCircle className="w-5 h-5" />}
@@ -151,7 +151,7 @@ export default function TransactionModal({ isOpen, onClose, initialType = 'expen
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-200/60 transition-colors"
+            className="text-slate-500 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-200/70 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -173,9 +173,9 @@ export default function TransactionModal({ isOpen, onClose, initialType = 'expen
                 className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 ${
                   type === t
                     ? t === 'expense'
-                      ? 'bg-white text-rose-700 shadow-sm'
-                      : 'bg-white text-[#0F5132] shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-surface text-rose-600 shadow-xs'
+                      : 'bg-surface text-[#6A00F4] shadow-xs'
+                    : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
                 {t === 'expense' ? <ArrowDownCircle className="w-4 h-4" /> : <ArrowUpCircle className="w-4 h-4" />}
@@ -190,7 +190,7 @@ export default function TransactionModal({ isOpen, onClose, initialType = 'expen
               Amount (₹ INR) <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
-              <span className="absolute left-3.5 top-2.5 text-slate-400 font-semibold text-sm">₹</span>
+              <span className="absolute left-3.5 top-2.5 text-slate-500 font-semibold text-sm">₹</span>
               <input
                 type="number"
                 step="0.01"
@@ -199,10 +199,10 @@ export default function TransactionModal({ isOpen, onClose, initialType = 'expen
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0.00"
-                className="w-full pl-8 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-slate-900 font-semibold text-base outline-none transition-all"
+                className="w-full pl-8 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-[#6A00F4]/20 text-slate-900 font-semibold text-base outline-none transition-all"
               />
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">
+            <p className="text-[11px] text-slate-500 mt-1">
               Saved as integer paise (e.g. ₹60.50 → 6050 paise)
             </p>
           </div>
@@ -217,7 +217,7 @@ export default function TransactionModal({ isOpen, onClose, initialType = 'expen
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-sm text-slate-800 bg-white outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-[#6A00F4]/20 text-sm text-slate-800 bg-surface outline-none"
                 >
                   <option value="">Select category…</option>
                   {(categoryOptions || []).map((c) => (
@@ -230,7 +230,7 @@ export default function TransactionModal({ isOpen, onClose, initialType = 'expen
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-sm text-slate-800 bg-white outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-[#6A00F4]/20 text-sm text-slate-800 bg-surface outline-none"
                 >
                   {INCOME_SOURCES.map((s) => (
                     <option key={s} value={s}>
@@ -249,7 +249,7 @@ export default function TransactionModal({ isOpen, onClose, initialType = 'expen
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-sm text-slate-800 bg-white outline-none"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-[#6A00F4]/20 text-sm text-slate-800 bg-surface outline-none"
               >
                 {PAYMENT_METHODS.map((pm) => (
                   <option key={pm} value={pm}>
@@ -270,14 +270,14 @@ export default function TransactionModal({ isOpen, onClose, initialType = 'expen
               required
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-sm text-slate-800 bg-white outline-none"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-[#6A00F4]/20 text-sm text-slate-800 bg-surface outline-none"
             />
           </div>
 
           {/* Optional Description */}
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Description <span className="text-slate-400 font-normal">(Optional)</span>
+              Description <span className="text-slate-500 font-normal">(Optional)</span>
             </label>
             <input
               type="text"
@@ -285,13 +285,13 @@ export default function TransactionModal({ isOpen, onClose, initialType = 'expen
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Metro recharge, grocery basket, lunch"
               maxLength={120}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-sm text-slate-800 outline-none placeholder-slate-400"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-[#6A00F4]/20 text-sm text-slate-800 outline-none placeholder:text-slate-400"
             />
           </div>
 
           {/* Validation Error Message */}
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -299,14 +299,14 @@ export default function TransactionModal({ isOpen, onClose, initialType = 'expen
 
           {/* Saved Confirmation */}
           {savedNote && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[#0F5132] text-xs flex items-center gap-2">
+            <div className="p-3.5 rounded-xl bg-violet-500/10 border border-violet-500/30 text-[#6A00F4] text-xs flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>{savedNote}</span>
             </div>
           )}
 
           {/* Action Buttons */}
-          <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+          <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-200/70">
             <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
             <PrimaryButton type="submit" disabled={submitting} variant={type === 'expense' ? 'danger' : 'primary'}>
               {submitting ? (

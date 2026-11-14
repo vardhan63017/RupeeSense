@@ -1,14 +1,14 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "../app/originkit-section-theme.css";
+@config "../../tailwind.config.js";
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900;
+    @apply bg-surface-subtle text-slate-900 antialiased;
   }
 }
 
-/* Custom subtle scrollbar */
+/* Custom subtle scrollbar (light) */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -17,9 +17,16 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d5d0e2;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #b9b1cf;
+}
+
+/* Native controls (date/time pickers) on light surfaces */
+input[type='date'],
+input[type='time'],
+input[type='number'] {
+  color-scheme: light;
 }

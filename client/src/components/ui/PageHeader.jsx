@@ -15,7 +15,7 @@ export default function PageHeader({
             {title}
           </h1>
           {badge && (
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-[#0F5132] border border-emerald-200/60">
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-violet-500/10 text-[#6A00F4] border border-violet-500/30">
               {badge}
             </span>
           )}

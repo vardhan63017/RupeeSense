@@ -97,10 +97,10 @@ export default function AnalyticsPage() {
             {data.weekSeries.map((d) => (
               <div key={d.date} className="flex-1 flex flex-col items-center gap-1.5">
                 <div
-                  className="w-full max-w-10 rounded-t-lg bg-[#0F5132] transition-all"
+                  className="w-full max-w-10 rounded-t-lg bg-[#6A00F4] transition-all"
                   style={{ height: `${Math.max((d.spentPaise / maxWeek) * 100, d.spentPaise > 0 ? 4 : 0)}%` , minHeight: d.spentPaise > 0 ? '4px' : '2px', opacity: d.spentPaise > 0 ? 1 : 0.15 }}
                 />
-                <span className="text-[10px] text-slate-400 font-mono">{d.label}</span>
+                <span className="text-[10px] text-slate-500 font-mono">{d.label}</span>
               </div>
             ))}
           </div>
@@ -109,10 +109,10 @@ export default function AnalyticsPage() {
         {/* Week comparison list */}
         <ChartCard title="Weekly Comparison" subtitle="Your last 7 days vs the 7 days before, by category">
           <div className="w-full py-2 space-y-4">
-            <WeeklyList label="This week" bucket={data.weeklyComparison.thisWeek} color="#0F5132" />
+            <WeeklyList label="This week" bucket={data.weeklyComparison.thisWeek} color="#6A00F4" />
             <WeeklyList label="Previous week" bucket={data.weeklyComparison.lastWeek} color="#94a3b8" />
             {data.expenses.items.length === 0 && (
-              <p className="text-[11px] text-slate-400 pt-1">No expenses recorded this period yet.</p>
+              <p className="text-[11px] text-slate-500 pt-1">No expenses recorded this period yet.</p>
             )}
           </div>
         </ChartCard>
@@ -124,13 +124,13 @@ export default function AnalyticsPage() {
         subtitle="Current period in focus"
       >
         <div className="w-full py-2 space-y-3">
-          {data.expenses.items.length === 0 && <p className="text-xs text-slate-400 text-center py-6">No expenses recorded yet.</p>}
+          {data.expenses.items.length === 0 && <p className="text-xs text-slate-500 text-center py-6">No expenses recorded yet.</p>}
           {data.expenses.items.map((item) => (
             <div key={item.categoryId || item.name} className="space-y-1">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-slate-700">{item.name}</span>
                 <span className="font-semibold text-slate-900">
-                  {rupees(item.totalPaise)} <span className="text-slate-400 font-normal">({item.share}%)</span>
+                  {rupees(item.totalPaise)} <span className="text-slate-500 font-normal">({item.share}%)</span>
                 </span>
               </div>
               <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -154,11 +154,11 @@ function WeeklyList({ label, bucket, color }) {
         <span className="text-xs font-bold text-slate-900">{rupees(bucket.totalPaise)}</span>
       </div>
       {bucket.items.length === 0 ? (
-        <p className="text-[11px] text-slate-400 pl-0.5">No spending recorded</p>
+        <p className="text-[11px] text-slate-500 pl-0.5">No spending recorded</p>
       ) : (
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {bucket.items.map((i) => (
-            <span key={i.name} className="text-[11px] text-slate-600 flex items-center gap-1.5">
+            <span key={i.name} className="text-[11px] text-slate-700 flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: color }} />
               {i.name}: {rupees(i.totalPaise)}
             </span>

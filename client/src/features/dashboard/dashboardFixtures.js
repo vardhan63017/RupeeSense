@@ -52,7 +52,7 @@ export const fixtureRecentTransactions = [
 ];
 
 export const fixtureCategoryBreakdown = [
-  { category: 'Transport', amount: 80, percentage: 50.0, color: '#0F5132' },
+  { category: 'Transport', amount: 80, percentage: 50.0, color: '#6A00F4' },
   { category: 'Food', amount: 60, percentage: 37.5, color: '#16A34A' },
   { category: 'Snacks', amount: 20, percentage: 12.5, color: '#EA580C' },
 ];

@@ -22,7 +22,7 @@ export default function AuthPage({ mode = 'login' }) {
     try {
       if (isRegister) await registerAccount(name.trim(), email.trim(), password);
       else await login(email.trim(), password);
-      navigate('/', { replace: true });
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(err.message || 'Something went wrong');
     } finally {
@@ -34,7 +34,7 @@ export default function AuthPage({ mode = 'login' }) {
     <div className="min-h-screen w-full bg-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="flex items-center gap-2 justify-center mb-6">
-          <div className="w-10 h-10 rounded-xl bg-[#0F5132] text-white flex items-center justify-center shadow-sm">
+          <div className="w-10 h-10 rounded-xl bg-[#6A00F4] text-white flex items-center justify-center shadow-xs">
             <Bot className="w-5 h-5" />
           </div>
           <div>
@@ -43,7 +43,7 @@ export default function AuthPage({ mode = 'login' }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-card-lg border border-slate-200 shadow-elevated p-6 sm:p-8">
+        <div className="bg-surface rounded-card-lg border border-slate-200 shadow-elevated p-6 sm:p-8">
           <h2 className="text-base font-semibold text-slate-900">{isRegister ? 'Create your account' : 'Welcome back'}</h2>
           <p className="text-xs text-slate-500 mt-1 mb-5">
             {isRegister
@@ -62,7 +62,7 @@ export default function AuthPage({ mode = 'login' }) {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your name"
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-sm text-slate-900 outline-none"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-[#6A00F4]/20 text-sm text-slate-900 outline-none"
                 />
               </div>
             )}
@@ -74,7 +74,7 @@ export default function AuthPage({ mode = 'login' }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-sm text-slate-900 outline-none"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-[#6A00F4]/20 text-sm text-slate-900 outline-none"
               />
             </div>
             <div>
@@ -86,12 +86,12 @@ export default function AuthPage({ mode = 'login' }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={isRegister ? 'At least 8 characters' : 'Your password'}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-[#0F5132] focus:ring-2 focus:ring-[#0F5132]/20 text-sm text-slate-900 outline-none"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-[#6A00F4]/20 text-sm text-slate-900 outline-none"
               />
             </div>
 
             {error && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -102,25 +102,25 @@ export default function AuthPage({ mode = 'login' }) {
             </PrimaryButton>
           </form>
 
-          <div className="mt-5 pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
+          <div className="mt-5 pt-4 border-t border-slate-200/70 text-center text-xs text-slate-500">
             {isRegister ? (
               <span>
                 Already have an account?{' '}
-                <button type="button" onClick={() => navigate('/login')} className="text-[#0F5132] font-semibold hover:underline">
+                <button type="button" onClick={() => navigate('/login')} className="text-[#6A00F4] font-semibold hover:underline">
                   Sign in
                 </button>
               </span>
             ) : (
               <span>
                 New to RupeeSense?{' '}
-                <button type="button" onClick={() => navigate('/register')} className="text-[#0F5132] font-semibold hover:underline">
+                <button type="button" onClick={() => navigate('/register')} className="text-[#6A00F4] font-semibold hover:underline">
                   Create an account
                 </button>
               </span>
             )}
           </div>
         </div>
-        <p className="mt-4 text-center text-[11px] text-slate-400">
+        <p className="mt-4 text-center text-[11px] text-slate-500">
           Passwords are hashed server-side. Your financial records are isolated per account.
         </p>
       </div>

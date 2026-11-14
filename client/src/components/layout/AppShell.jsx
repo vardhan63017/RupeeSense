@@ -19,7 +19,7 @@ export default function AppShell() {
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-slate-50 text-slate-900 font-sans selection:bg-brand-100">
+    <div className="flex h-screen w-screen overflow-hidden bg-surface-subtle text-slate-900 font-sans selection:bg-violet-500/20">
       {/* Desktop Sidebar (persistent on large screens) */}
       <div className="hidden lg:flex shrink-0">
         <Sidebar />

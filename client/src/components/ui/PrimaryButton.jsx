@@ -20,9 +20,9 @@ export default function PrimaryButton({
   };
 
   const variantClasses = {
-    primary: 'bg-[#0F5132] hover:bg-[#064E3B] text-white shadow-sm focus:ring-[#0F5132]/40 active:scale-[0.99]',
-    emerald: 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm focus:ring-emerald-500/40 active:scale-[0.99]',
-    danger: 'bg-rose-600 hover:bg-rose-700 text-white shadow-sm focus:ring-rose-500/40 active:scale-[0.99]',
+    primary: 'bg-[#6A00F4] hover:bg-[#5800CC] text-white shadow-xs focus:ring-[#6A00F4]/40 active:scale-[0.99]',
+    emerald: 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs focus:ring-emerald-500/40 active:scale-[0.99]',
+    danger: 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs focus:ring-rose-500/40 active:scale-[0.99]',
   };
 
   return (

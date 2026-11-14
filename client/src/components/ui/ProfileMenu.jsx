@@ -35,21 +35,21 @@ export default function ProfileMenu() {
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         aria-label="User profile menu"
-        className="flex items-center gap-2 p-1.5 pl-2 pr-2.5 rounded-xl hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#0F5132]/20"
+        className="flex items-center gap-2 p-1.5 pl-2 pr-2.5 rounded-xl hover:bg-slate-100 transition-colors focus:outline-none focus:ring-2 focus:ring-[#6A00F4]/20"
       >
-        <div className="w-8 h-8 rounded-lg bg-[#0F5132] text-white flex items-center justify-center font-semibold text-xs shadow-sm">
+        <div className="w-8 h-8 rounded-lg bg-[#6A00F4] text-white flex items-center justify-center font-semibold text-xs shadow-xs">
           {initials}
         </div>
         <div className="hidden sm:block text-left leading-tight">
           <p className="text-xs font-semibold text-slate-800">{shortName}</p>
           <p className="text-[10px] text-slate-500">Personal Account</p>
         </div>
-        <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+        <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-56 bg-white rounded-card-sm border border-slate-200 shadow-elevated z-50 py-1 overflow-hidden animate-in fade-in duration-150">
-          <div className="px-4 py-2.5 border-b border-slate-100">
+        <div className="absolute right-0 mt-2 w-56 bg-surface rounded-card-sm border border-slate-200 shadow-elevated z-50 py-1 overflow-hidden animate-in fade-in duration-150">
+          <div className="px-4 py-2.5 border-b border-slate-200/70">
             <p className="text-xs font-semibold text-slate-900 truncate">{fullName}</p>
             <p className="text-[11px] text-slate-500 truncate">{user?.email || ''}</p>
           </div>
@@ -90,14 +90,14 @@ export default function ProfileMenu() {
             </button>
           </div>
 
-          <div className="border-t border-slate-100 py-1">
+          <div className="border-t border-slate-200/70 py-1">
             <button
               type="button"
               onClick={() => {
                 setIsOpen(false);
                 logout();
               }}
-              className="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 font-medium"
+              className="w-full text-left px-4 py-2 text-xs text-rose-600 hover:bg-rose-500/10 flex items-center gap-2.5 font-medium"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
