@@ -7,6 +7,10 @@ const router = Router();
 
 router.post('/register', asyncHandler(auth.register));
 router.post('/login', asyncHandler(auth.login));
+router.post('/verify-email', asyncHandler(auth.verifyEmail));
+router.post('/resend-code', asyncHandler(auth.resendCode));
+router.post('/forgot-password', asyncHandler(auth.forgotPassword));
+router.post('/reset-password', asyncHandler(auth.resetPassword));
 router.get('/me', requireAuth, asyncHandler(auth.me));
 router.patch('/me', requireAuth, asyncHandler(auth.updateProfile));
 

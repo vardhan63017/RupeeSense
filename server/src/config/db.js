@@ -27,7 +27,7 @@ export async function connectDb() {
   const fs = await import('fs');
   fs.mkdirSync(config.dataDir, { recursive: true });
   const instance = await MongoMemoryServer.create({
-    instance: { dbPath: config.dataDir, storageEngine: 'wiredTiger' },
+    instance: { port: 27077, dbPath: config.dataDir, storageEngine: 'wiredTiger' },
   });
   await mongoose.connect(instance.getUri('rupeesense'), { autoIndex: true });
   console.log(`[db] Embedded MongoDB running at ${instance.getUri('rupeesense')}`);

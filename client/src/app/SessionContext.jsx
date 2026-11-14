@@ -39,7 +39,28 @@ export function SessionProvider({ children }) {
   }, []);
 
   const register = useCallback(async (name, email, password) => {
-    const data = await api.post('/auth/register', { name, email, password });
+    // Registration now requires email verification — do NOT set a session here.
+    return api.post('/auth/register', { name, email, password });
+  }, []);
+
+  const verifyEmail = useCallback(async (email, code) => {
+    const data = await api.post('/auth/verify-email', { email, code });
+    setUser(data.user);
+    setToken(data.token);
+    setStatus('authenticated');
+    return data.user;
+  }, []);
+
+  const resendCode = useCallback(async (email) => {
+    return api.post('/auth/resend-code', { email });
+  }, []);
+
+  const forgotPassword = useCallback(async (email) => {
+    return api.post('/auth/forgot-password', { email });
+  }, []);
+
+  const resetPassword = useCallback(async (email, code, newPassword) => {
+    const data = await api.post('/auth/reset-password', { email, code, newPassword });
     setUser(data.user);
     setToken(data.token);
     setStatus('authenticated');
@@ -62,7 +83,7 @@ export function SessionProvider({ children }) {
   }, []);
 
   return (
-    <SessionContext.Provider value={{ user, status, login, register, logout, setUser, refreshUser }}>
+    <SessionContext.Provider value={{ user, status, login, register, verifyEmail, resendCode, forgotPassword, resetPassword, logout, setUser, refreshUser }}>
       {children}
     </SessionContext.Provider>
   );

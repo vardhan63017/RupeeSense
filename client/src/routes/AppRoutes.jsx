@@ -11,6 +11,8 @@ import AnalyticsPage from '../pages/AnalyticsPage';
 import AssistantPage from '../pages/AssistantPage';
 import SettingsPage from '../pages/SettingsPage';
 import AuthPage from '../pages/AuthPage';
+import VerifyCodePage from '../pages/VerifyCodePage';
+import ForgotPasswordPage from '../pages/ForgotPasswordPage';
 import NotFoundPage from '../pages/NotFoundPage';
 
 function RequireAuth({ children }) {
@@ -34,6 +36,8 @@ export default function AppRoutes() {
 
       <Route path="/login" element={<GuestOnly><AuthPage mode="login" /></GuestOnly>} />
       <Route path="/register" element={<GuestOnly><AuthPage mode="register" /></GuestOnly>} />
+      <Route path="/verify" element={<GuestOnly><VerifyCodePage /></GuestOnly>} />
+      <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
 
       {/* Pathless authed layout — keeps all legacy URLs (/transactions, /settings, …) */}
       <Route

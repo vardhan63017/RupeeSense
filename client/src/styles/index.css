@@ -3,6 +3,16 @@
 @config "../../tailwind.config.js";
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
   body {
     @apply bg-surface-subtle text-slate-900 antialiased;
   }
@@ -29,4 +39,45 @@ input[type='date'],
 input[type='time'],
 input[type='number'] {
   color-scheme: light;
+}
+
+/* ===== Landing scroll reveals + interactive cards ===== */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s cubic-bezier(0.23, 1, 0.32, 1),
+    transform 0.7s cubic-bezier(0.23, 1, 0.32, 1);
+  will-change: opacity, transform;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+.spotlight-card {
+  position: relative;
+}
+.spotlight {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(106, 0, 244, 0.09),
+    transparent 65%
+  );
+}
+.spotlight-card:hover .spotlight {
+  opacity: 1;
 }

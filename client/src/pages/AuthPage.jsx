@@ -4,6 +4,7 @@ import { Bot, AlertCircle } from 'lucide-react';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import SecondaryButton from '../components/ui/SecondaryButton';
 import { useSession } from '../app/SessionContext';
+import RibbonGlow from '../components/originkit/ui/ribbon-glow';
 
 export default function AuthPage({ mode = 'login' }) {
   const isRegister = mode === 'register';
@@ -20,10 +21,18 @@ export default function AuthPage({ mode = 'login' }) {
     setError('');
     setBusy(true);
     try {
-      if (isRegister) await registerAccount(name.trim(), email.trim(), password);
-      else await login(email.trim(), password);
-      navigate('/dashboard', { replace: true });
+      if (isRegister) {
+        await registerAccount(name.trim(), email.trim(), password);
+        navigate(`/verify?email=${encodeURIComponent(email.trim())}`, { replace: true });
+      } else {
+        await login(email.trim(), password);
+        navigate('/dashboard', { replace: true });
+      }
     } catch (err) {
+      if (err.code === 'EMAIL_NOT_VERIFIED') {
+        navigate(`/verify?email=${encodeURIComponent(email.trim())}`, { replace: true });
+        return;
+      }
       setError(err.message || 'Something went wrong');
     } finally {
       setBusy(false);
@@ -31,15 +40,21 @@ export default function AuthPage({ mode = 'login' }) {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
+    <div className="relative min-h-screen w-full flex items-center justify-center p-4 overflow-hidden">
+      <RibbonGlow
+        style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', minWidth: 0, minHeight: 0 }}
+        background="#0B0A10"
+        color1="#2FD3F2"
+        color2="#6A00F4"
+      />
+      <div className="w-full max-w-md relative z-10">
         <div className="flex items-center gap-2 justify-center mb-6">
           <div className="w-10 h-10 rounded-xl bg-[#6A00F4] text-white flex items-center justify-center shadow-xs">
             <Bot className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-slate-900 tracking-tight">RupeeSense</h1>
-            <p className="text-[11px] text-slate-500 -mt-0.5">Your daily money coach</p>
+            <h1 className="text-lg font-bold text-white tracking-tight">RupeeSense</h1>
+            <p className="text-[11px] text-slate-400 -mt-0.5">Your daily money coach</p>
           </div>
         </div>
 
@@ -111,16 +126,21 @@ export default function AuthPage({ mode = 'login' }) {
                 </button>
               </span>
             ) : (
-              <span>
-                New to RupeeSense?{' '}
-                <button type="button" onClick={() => navigate('/register')} className="text-[#6A00F4] font-semibold hover:underline">
-                  Create an account
+              <span className="flex flex-col items-center gap-2">
+                <span>
+                  New to RupeeSense?{' '}
+                  <button type="button" onClick={() => navigate('/register')} className="text-[#6A00F4] font-semibold hover:underline">
+                    Create an account
+                  </button>
+                </span>
+                <button type="button" onClick={() => navigate('/forgot-password')} className="text-slate-500 hover:text-slate-800 font-medium hover:underline">
+                  Forgot password?
                 </button>
               </span>
             )}
           </div>
         </div>
-        <p className="mt-4 text-center text-[11px] text-slate-500">
+        <p className="mt-4 text-center text-[11px] text-slate-400">
           Passwords are hashed server-side. Your financial records are isolated per account.
         </p>
       </div>

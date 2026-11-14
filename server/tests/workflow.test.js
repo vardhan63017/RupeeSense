@@ -34,9 +34,10 @@ afterAll(async () => {
 
 async function registerAndPlan(email) {
   const reg = await request(app).post('/api/auth/register').send({ name: 'Test User', email, password: 'password123' });
-  expect(reg.status).toBe(201);
-  const token = reg.body.data.token;
-  const userId = reg.body.data.user.id;
+  const code = reg.body.data.devCode;
+  const ver = await request(app).post('/api/auth/verify-email').send({ email, code });
+  const token = ver.body.data.token;
+  const userId = ver.body.data.user.id;
   const start = cycleStartStr();
   const plan = await request(app)
     .post('/api/budget-plan')
@@ -226,5 +227,55 @@ describe('RupeeSense MVP workflow (spec test)', () => {
     expect(bad3.status).toBe(400);
     const bad4 = await request(app).post('/api/transactions').set('Authorization', `Bearer ${tokenA}`).send({ type: 'expense', amount: 10 });
     expect(bad4.status).toBe(400);
+  });
+
+  it('email verification: blocks unverified login, rejects wrong code, accepts correct code', async () => {
+    const email = `verify.${Date.now()}@test.dev`;
+    const reg = await request(app).post('/api/auth/register').send({ name: 'Verify Me', email, password: 'password123' });
+    expect(reg.status).toBe(201);
+    expect(reg.body.data.needsVerification).toBe(true);
+
+    const blocked = await request(app).post('/api/auth/login').send({ email, password: 'password123' });
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.error.code).toBe('EMAIL_NOT_VERIFIED');
+
+    const wrong = await request(app).post('/api/auth/verify-email').send({ email, code: '000000' });
+    expect(wrong.status).toBe(400);
+    expect(wrong.body.error.code).toBe('INVALID_CODE');
+
+    const ok = await request(app).post('/api/auth/verify-email').send({ email, code: reg.body.data.devCode });
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.token).toBeTruthy();
+
+    const nowLogin = await request(app).post('/api/auth/login').send({ email, password: 'password123' });
+    expect(nowLogin.status).toBe(200);
+  });
+
+  it('forgot password: generic response, wrong code rejected, correct code resets and logs in', async () => {
+    const email = `reset.${Date.now()}@test.dev`;
+    await registerAndPlan(email);
+
+    const unknown = await request(app).post('/api/auth/forgot-password').send({ email: `ghost.${Date.now()}@test.dev` });
+    expect(unknown.status).toBe(200);
+    expect(unknown.body.data.sent).toBe(true);
+
+    const req = await request(app).post('/api/auth/forgot-password').send({ email });
+    expect(req.status).toBe(200);
+
+    const badNew = await request(app).post('/api/auth/reset-password').send({ email, code: req.body.data.devCode, newPassword: 'short' });
+    expect(badNew.status).toBe(400);
+
+    const wrong = await request(app).post('/api/auth/reset-password').send({ email, code: '000000', newPassword: 'newpassword99' });
+    expect(wrong.status).toBe(400);
+    expect(wrong.body.error.code).toBe('INVALID_CODE');
+
+    const ok = await request(app).post('/api/auth/reset-password').send({ email, code: req.body.data.devCode, newPassword: 'newpassword99' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.token).toBeTruthy();
+
+    const oldPw = await request(app).post('/api/auth/login').send({ email, password: 'password123' });
+    expect(oldPw.status).toBe(401);
+    const newPw = await request(app).post('/api/auth/login').send({ email, password: 'newpassword99' });
+    expect(newPw.status).toBe(200);
   });
 });
