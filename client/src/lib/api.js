@@ -1,5 +1,9 @@
 const TOKEN_KEY = 'rupeesense_token';
 
+// Base URL of the backend. In dev: same-origin (Vite proxies /api → :5000).
+// In production: set VITE_API_URL (e.g. https://rupeesense-api.up.railway.app).
+export const apiBase = import.meta.env.VITE_API_URL || '';
+
 export function getToken() {
   try {
     return localStorage.getItem(TOKEN_KEY);
@@ -27,7 +31,7 @@ export class ApiRequestError extends Error {
 
 async function request(method, path, body) {
   const token = getToken();
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${apiBase}/api${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',

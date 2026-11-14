@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import Hero61 from '../components/originkit/hero-61';
 import { useSession } from '../app/SessionContext';
+import { apiBase } from '../lib/api';
 
 const FEATURES = [
   {
@@ -113,7 +114,7 @@ function useBackendHealth() {
   const [state, setState] = useState('checking');
   useEffect(() => {
     let cancelled = false;
-    fetch('/health')
+    fetch(`${apiBase}/health`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('bad status'))))
       .then((json) => {
         if (!cancelled) setState(json?.data?.status === 'ok' ? 'up' : 'down');
