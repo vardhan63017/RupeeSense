@@ -1,8 +1,16 @@
 const TOKEN_KEY = 'rupeesense_token';
 
-// Base URL of the backend. In dev: same-origin (Vite proxies /api → :5000).
-// In production: set VITE_API_URL (e.g. https://rupeesense-api.up.railway.app).
-export const apiBase = import.meta.env.VITE_API_URL || '';
+// Base URL of the backend. In dev: leave unset — Vite proxies /api → :5000.
+// In production: set VITE_API_URL to the bare backend origin, e.g.
+// https://rupeesense-backend.onrender.com (no trailing slash, no /api).
+// Common mistakes are tolerated here: trailing "/" and a trailing "/api" are
+// stripped so requests never become "//api/..." or "/api/api/...".
+function normalizeApiBase(value) {
+  if (!value) return '';
+  return String(value).trim().replace(/\/+$/, '').replace(/\/api$/, '');
+}
+
+export const apiBase = normalizeApiBase(import.meta.env.VITE_API_URL);
 
 export function getToken() {
   try {

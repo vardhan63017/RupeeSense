@@ -8,7 +8,6 @@ import TransactionsPage from '../pages/TransactionsPage';
 import IncomePage from '../pages/IncomePage';
 import CategoriesPage from '../pages/CategoriesPage';
 import AnalyticsPage from '../pages/AnalyticsPage';
-import AssistantPage from '../pages/AssistantPage';
 import SettingsPage from '../pages/SettingsPage';
 import AuthPage from '../pages/AuthPage';
 import VerifyCodePage from '../pages/VerifyCodePage';
@@ -53,7 +52,8 @@ export default function AppRoutes() {
         <Route path="/income" element={<IncomePage />} />
         <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/analytics" element={<AnalyticsPage />} />
-        <Route path="/assistant" element={<AssistantPage />} />
+        {/* The AI assistant is now the floating chat widget on every page */}
+        <Route path="/assistant" element={<Navigate to="/dashboard" replace />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

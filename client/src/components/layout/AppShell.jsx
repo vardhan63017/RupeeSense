@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import MobileDrawer from './MobileDrawer';
 import Topbar from './Topbar';
+import ChatWidget from '../chat/ChatWidget';
 import TransactionModal from '../../features/transactions/TransactionModal';
 import { useTransactionModal } from '../../app/TransactionContext';
 
 export default function AppShell() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { isOpen, mode, closeModal, openExpenseModal, openIncomeModal } = useTransactionModal();
+  const location = useLocation();
 
   const handleOpenTransaction = (selectedMode) => {
     if (selectedMode === 'income') {
@@ -41,11 +43,17 @@ export default function AppShell() {
 
         {/* Scrollable Page Body */}
         <main className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6 min-w-0">
-          <div className="max-w-7xl mx-auto">
-            <Outlet />
+          <div className="max-w-7xl mx-auto w-full">
+            {/* Keyed by pathname: quick fade + rise on every tab switch */}
+            <div key={location.pathname} className="page-enter">
+              <Outlet />
+            </div>
           </div>
         </main>
       </div>
+
+      {/* Floating AI Money Assistant */}
+      <ChatWidget />
 
       {/* Reusable Transaction Modal */}
       <TransactionModal

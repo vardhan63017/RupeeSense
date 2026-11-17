@@ -25,6 +25,7 @@ const userSchema = new mongoose.Schema(
     resetExpires: { type: Date, default: null },
     resetAttempts: { type: Number, default: 0 },
     resetSentAt: { type: Date, default: null },
+    welcomeEmailSentAt: { type: Date, default: null },
     settings: { type: settingsSchema, default: () => ({}) },
   },
   { timestamps: true },

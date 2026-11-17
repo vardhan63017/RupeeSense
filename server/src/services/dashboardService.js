@@ -26,7 +26,7 @@ export async function getDashboardSummary(user) {
     const cycleEndDate = addDays(plan.cycleStartDate, plan.cycleDays - 1);
     const spentByDate = await totalsByDate(userId, plan.cycleStartDate, cycleEndDate);
     const spentTodayPaise = spentByDate[today] || 0;
-    daily = computeDailyBreakdown(plan, today, spentByDate, spentTodayPaise);
+    daily = { ...computeDailyBreakdown(plan, today, spentByDate, spentTodayPaise), hasPlan: true };
     cycle = {
       cycleStartDate: plan.cycleStartDate,
       cycleEndDate,

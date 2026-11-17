@@ -6,12 +6,11 @@ import {
   Wallet,
   Tags,
   PieChart,
-  Bot,
   Settings,
-  Sparkles,
   Shield,
-  IndianRupee,
 } from 'lucide-react';
+
+const LOGO = '/rupeesense-logo.png';
 
 export const navigationItems = [
   { name: 'Overview', to: '/dashboard', icon: LayoutDashboard, exact: true },
@@ -19,7 +18,6 @@ export const navigationItems = [
   { name: 'Income', to: '/income', icon: Wallet },
   { name: 'Categories', to: '/categories', icon: Tags },
   { name: 'Analytics', to: '/analytics', icon: PieChart },
-  { name: 'AI Money Assistant', to: '/assistant', icon: Bot, isAi: true },
   { name: 'Settings', to: '/settings', icon: Settings },
 ];
 
@@ -28,21 +26,10 @@ export default function Sidebar({ onNavigate }) {
     <aside className="w-64 h-full bg-surface border-r border-slate-200 flex flex-col justify-between selection:bg-violet-500/20">
       {/* Brand Header */}
       <div>
-        <div className="h-16 px-6 flex items-center gap-3 border-b border-slate-200/70">
-          <div className="w-9 h-9 rounded-xl bg-[#6A00F4] flex items-center justify-center text-white shadow-xs ring-1 ring-[#6A00F4]/20">
-            <IndianRupee className="w-5 h-5 stroke-[2.25]" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-base tracking-tight text-slate-900">
-                RupeeSense
-              </span>
-              <span className="text-[10px] font-semibold uppercase px-1.5 py-0.2 rounded bg-violet-500/10 text-[#6A00F4] border border-violet-500/30">
-                Phase 1
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500 font-medium">Smart Finance Tracker</p>
-          </div>
+        <div className="h-16 px-5 flex items-center gap-3 border-b border-slate-200/70">
+          <NavLink to="/dashboard" className="flex items-center gap-3 min-w-0" onClick={onNavigate}>
+            <img src={LOGO} alt="RupeeSense — Smart Finance Tracker" className="h-9 w-auto" />
+          </NavLink>
         </div>
 
         {/* Navigation Links */}
@@ -70,26 +57,10 @@ export default function Sidebar({ onNavigate }) {
                   <>
                     <Icon
                       className={`w-4 h-4 transition-colors ${
-                        isActive
-                          ? 'text-white'
-                          : item.isAi
-                          ? 'text-[#6A00F4] group-hover:text-violet-800'
-                          : 'text-slate-500 group-hover:text-slate-700'
+                        isActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-700'
                       }`}
                     />
                     <span className="flex-1 truncate">{item.name}</span>
-                    {item.isAi && (
-                      <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded font-semibold flex items-center gap-0.5 ${
-                          isActive
-                            ? 'bg-white/20 text-white'
-                            : 'bg-violet-500/10 text-violet-700 border border-violet-500/30'
-                        }`}
-                      >
-                        <Sparkles className="w-2.5 h-2.5" />
-                        AI
-                      </span>
-                    )}
                   </>
                 )}
               </NavLink>

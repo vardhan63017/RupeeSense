@@ -20,6 +20,7 @@ import ErrorState from '../components/ui/ErrorState';
 import LoadingSkeleton from '../components/ui/LoadingSkeleton';
 import { useTransactionModal } from '../app/TransactionContext';
 import { useSession } from '../app/SessionContext';
+import { openChatWidget } from '../app/chatBus';
 import { api, ApiRequestError } from '../lib/api';
 import { rupees } from '../lib/money';
 
@@ -116,7 +117,20 @@ export default function DashboardPage() {
                 </span>
               </div>
             </div>
-          ) : daily.dayNumber !== null && (
+          ) : daily.dayNumber === null ? (
+            <div className="p-4 rounded-xl bg-amber-400/10 border border-amber-500/30 text-amber-800 text-xs flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  <strong>Your budget cycle has ended.</strong> Start a new cycle in{' '}
+                  <button type="button" onClick={() => navigate('/settings')} className="underline font-semibold hover:text-amber-900">
+                    Settings
+                  </button>{' '}
+                  to keep your daily allowance tracking up to date.
+                </span>
+              </div>
+            </div>
+          ) : (
             <div className="rounded-card p-5 border border-slate-200 shadow-subtle bg-surface">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-3">
                 <div>
@@ -232,7 +246,7 @@ export default function DashboardPage() {
               </div>
               <button
                 type="button"
-                onClick={() => navigate('/assistant')}
+                onClick={openChatWidget}
                 className="inline-flex items-center justify-center gap-2 text-xs font-semibold px-4 py-2.5 rounded-xl bg-white text-[#6A00F4] hover:bg-violet-50 transition-colors shadow-xs shrink-0"
               >
                 <span>Ask RupeeSense AI</span>

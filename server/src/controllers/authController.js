@@ -3,7 +3,7 @@ import { User } from '../models/User.js';
 import { seedDefaultCategories } from '../models/Category.js';
 import { signToken } from '../utils/jwt.js';
 import { ApiError, asyncHandler } from '../utils/apiError.js';
-import { sendVerificationCode, sendPasswordResetCode, isMailerConfigured } from '../services/mailer.js';
+import { sendVerificationCode, sendPasswordResetCode, sendWelcomeEmail, isMailerConfigured } from '../services/mailer.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_TTL_MS = 10 * 60 * 1000;
@@ -40,6 +40,18 @@ function toSessionUser(user) {
     settings: user.settings,
     createdAt: user.createdAt,
   };
+}
+
+// Welcome email is sent exactly once per account — on first verified login or
+// when the account is created (email verification completes signup). Fire-and-
+// forget: a mail failure must never block or fail the auth response.
+function maybeSendWelcomeEmail(user) {
+  if (user.welcomeEmailSentAt) return;
+  user.welcomeEmailSentAt = new Date();
+  user.save().catch(() => {});
+  sendWelcomeEmail(user.email, user.name).catch((err) => {
+    console.error(`[auth] Could not send welcome email to ${user.email}: ${err.message}`);
+  });
 }
 
 async function findUserByEmail(email) {
@@ -101,6 +113,7 @@ export const verifyEmail = asyncHandler(async (req, res) => {
   user.verificationExpires = null;
   user.verificationAttempts = 0;
   await user.save();
+  maybeSendWelcomeEmail(user);
   res.json({ success: true, data: { token: signToken(user.id), user: toSessionUser(user) } });
 });
 
@@ -211,6 +224,7 @@ export const login = asyncHandler(async (req, res) => {
   if (!user.isVerified) {
     throw new ApiError(403, 'EMAIL_NOT_VERIFIED', 'Please verify your email first — check your inbox for the 6-digit code.');
   }
+  maybeSendWelcomeEmail(user);
   res.json({ success: true, data: { token: signToken(user.id), user: toSessionUser(user) } });
 });
 

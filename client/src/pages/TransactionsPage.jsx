@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Receipt,
   PlusCircle,
@@ -6,6 +7,8 @@ import {
   Trash2,
   Edit2,
   AlertTriangle,
+  X,
+  CalendarRange,
 } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import PrimaryButton from '../components/ui/PrimaryButton';
@@ -20,7 +23,11 @@ import { rupees } from '../lib/money';
 export default function TransactionsPage() {
   const { openExpenseModal, openIncomeModal, openEditModal, closeModal, editingTransaction, dataVersion, bumpDataVersion } =
     useTransactionModal();
-  const [search, setSearch] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlSearch = searchParams.get('search') || '';
+  const urlMonth = searchParams.get('month') || '';
+  const [search, setSearch] = useState(urlSearch);
+  const [month, setMonth] = useState(urlMonth);
   const [typeFilter, setTypeFilter] = useState('all');
   const [selectedTx, setSelectedTx] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -31,6 +38,12 @@ export default function TransactionsPage() {
   const [error, setError] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Topbar navigation (search box / month picker) drives this page via URL params.
+  useEffect(() => {
+    setSearch(urlSearch);
+    setMonth(urlMonth);
+  }, [urlSearch, urlMonth]);
+
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(() => {
@@ -39,6 +52,12 @@ export default function TransactionsPage() {
       const params = new URLSearchParams();
       if (search.trim()) params.set('search', search.trim());
       if (typeFilter !== 'all') params.set('type', typeFilter);
+      if (/^\d{4}-\d{2}$/.test(month)) {
+        const [y, m] = month.split('-').map(Number);
+        const lastDay = new Date(y, m, 0).getDate();
+        params.set('from', `${month}-01`);
+        params.set('to', `${month}-${String(lastDay).padStart(2, '0')}`);
+      }
       params.set('limit', '100');
       api
         .get(`/transactions?${params.toString()}`)
@@ -62,7 +81,15 @@ export default function TransactionsPage() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [search, typeFilter, dataVersion, editingTransaction, confirmDelete]);
+  }, [search, typeFilter, month, dataVersion, editingTransaction, confirmDelete]);
+
+  const clearMonth = () => {
+    setMonth('');
+    if (urlMonth) {
+      searchParams.delete('month');
+      setSearchParams(searchParams, { replace: true });
+    }
+  };
 
   // Reopen detail modal after edits so the user sees fresh values.
   useEffect(() => {
@@ -121,6 +148,15 @@ export default function TransactionsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {month && (
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-violet-500/10 text-[#6A00F4] border border-violet-500/30">
+              <CalendarRange className="w-3.5 h-3.5" />
+              {new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(new Date(`${month}-15`))}
+              <button type="button" onClick={clearMonth} aria-label="Clear month filter" className="hover:text-violet-900">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </span>
+          )}
           <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-medium">
             {[
               ['all', 'All'],

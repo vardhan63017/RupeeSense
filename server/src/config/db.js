@@ -15,12 +15,18 @@ export async function connectDb() {
       console.log(`[db] Connected to MongoDB at ${config.mongoUri}`);
       return mongoose.connection;
     } catch (err) {
+      console.error(`[db] Could not connect to MongoDB (${err.message}).`);
       if (config.isProduction) throw err;
-      console.warn(
-        `[db] Could not connect to ${config.mongoUri} (${err.message}).`,
-      );
       throw err;
     }
+  }
+
+  // Production must never fall back to the embedded database: Render's disk
+  // is ephemeral and all data would be lost on every deploy/restart.
+  if (config.isProduction) {
+    throw new Error(
+      '[db] MONGODB_URI is required in production. Set it to a MongoDB Atlas connection string (e.g. mongodb+srv://...). Neon/PostgreSQL DATABASE_URL is not supported — this backend uses MongoDB/Mongoose.',
+    );
   }
 
   const { MongoMemoryServer } = await import('mongodb-memory-server');

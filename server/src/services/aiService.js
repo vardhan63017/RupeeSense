@@ -151,15 +151,19 @@ function deterministicReply(tool, data, user) {
   }
 }
 
+export const NO_TOOL_REPLY =
+  'I can answer questions about your balance, spending by category, daily allowance, budget variance, weekly comparison and recent transactions. Try "What is my current balance?" or "How much did I spend today?"';
+
+const NO_PROVIDER_NOTICE =
+  'Running in deterministic mode: answers come from verified backend calculations. Configure an LLM API key (GEMINI_API_KEY or OPENAI_API_KEY, backend env only) for full natural-language conversation.';
+
+const LLM_UNREACHABLE_NOTICE = 'LLM provider was unreachable; answered using verified backend calculations instead.';
+
 export async function answerQuestion(user, message, history = []) {
   const provider = activeLlmProvider();
   const tool = detectIntent(message);
   if (!tool) {
-    return {
-      reply: `I can answer questions about your balance, spending by category, daily allowance, budget variance, weekly comparison and recent transactions. Try "What is my current balance?" or "How much did I spend today?"`,
-      engine: ASSISTANT_ENGINE_DETERMINISTIC,
-      tool: null,
-    };
+    return { reply: NO_TOOL_REPLY, engine: ASSISTANT_ENGINE_DETERMINISTIC, tool: null };
   }
   const data = await runTool(tool, user, { source: message });
   const deterministic = deterministicReply(tool, data, user);
@@ -177,6 +181,47 @@ export async function answerQuestion(user, message, history = []) {
   }
 }
 
+/*
+ * Streaming variant of answerQuestion. Runs the same deterministic tool for
+ * grounding, then streams the Gemini answer token-by-token through `emit`.
+ * Every event is a plain object: { type: 'meta'|'delta'|'done'|'error', ... }.
+ * Falls back to the deterministic reply when no provider is configured or the
+ * provider fails — the streamed answer is always real model output, never
+ * simulated.
+ */
+export async function streamAnswer(user, message, history = [], emit) {
+  const provider = activeLlmProvider();
+  const tool = detectIntent(message);
+  const engine = provider && tool ? ASSISTANT_ENGINE_LLM : ASSISTANT_ENGINE_DETERMINISTIC;
+  emit({ type: 'meta', engine, tool });
+
+  if (!tool) {
+    emit({ type: 'delta', text: NO_TOOL_REPLY });
+    emit({ type: 'done', engine: ASSISTANT_ENGINE_DETERMINISTIC, tool: null });
+    return;
+  }
+
+  const data = await runTool(tool, user, { source: message });
+  emit({ type: 'tool', tool });
+  const deterministic = deterministicReply(tool, data, user);
+
+  if (!provider) {
+    emit({ type: 'delta', text: deterministic });
+    emit({ type: 'done', engine: ASSISTANT_ENGINE_DETERMINISTIC, tool, notice: NO_PROVIDER_NOTICE });
+    return;
+  }
+
+  try {
+    await streamLlm(provider, user, message, tool, data, history, emit);
+    emit({ type: 'done', engine: ASSISTANT_ENGINE_LLM, tool });
+  } catch (err) {
+    console.warn('[ai] LLM stream failed, falling back to deterministic reply:', err.message);
+    // If partial model output was already streamed, separate it from the fallback.
+    emit({ type: 'delta', text: '\n\n' + deterministic });
+    emit({ type: 'done', engine: ASSISTANT_ENGINE_DETERMINISTIC, tool, notice: LLM_UNREACHABLE_NOTICE });
+  }
+}
+
 function truncateHistory(history, max = 6) {
   return (history || [])
     .filter((m) => m && typeof m.content === 'string')
@@ -185,14 +230,7 @@ function truncateHistory(history, max = 6) {
 }
 
 async function callLlm(provider, user, message, tool, toolData, history) {
-  const systemPrompt = [
-    'You are RupeeSense, a precise daily money coach for an Indian personal-finance app.',
-    'All amounts are in INR. You MUST compose your answer using ONLY the verified tool data provided below.',
-    'Never invent or alter financial numbers. If the data does not answer the question, say what you can with the data you have.',
-    'Keep replies under 120 words, warm but factual.',
-    `Today is ${todayLocal(user.settings.timezone)}.`,
-    `Verified data from tool "${tool}": ${JSON.stringify(toolData)}`,
-  ].join(' ');
+  const { systemPrompt } = buildPrompt(user, message, tool, toolData);
   const context = truncateHistory(history);
   if (provider === 'gemini') {
     return callGemini(systemPrompt, message, context);
@@ -200,25 +238,108 @@ async function callLlm(provider, user, message, tool, toolData, history) {
   return callOpenai(systemPrompt, message, context);
 }
 
-async function callGemini(system, userMessage, context) {
-  const model = config.llm.geminiModel;
+async function streamLlm(provider, user, message, tool, toolData, history, emit) {
+  const { systemPrompt } = buildPrompt(user, message, tool, toolData);
+  const context = truncateHistory(history);
+  if (provider === 'gemini') {
+    return streamGemini(systemPrompt, message, context, emit);
+  }
+  // OpenAI: no streaming wired — fetch the full completion and emit it once.
+  const reply = await callOpenai(systemPrompt, message, context);
+  emit({ type: 'delta', text: reply });
+}
+
+// Shared system prompt: the model must write a detailed explanation from
+// scratch, grounded strictly in the verified tool data (never invented numbers).
+function buildPrompt(user, message, tool, toolData) {
+  const systemPrompt = [
+    'You are RupeeSense, a precise daily money coach for an Indian personal-finance app.',
+    'All amounts are in INR. You MUST compose your answer using ONLY the verified tool data provided below.',
+    'Never invent or alter financial numbers. If the data does not fully answer the question, say exactly what the data does and does not cover.',
+    '',
+    'Write your answer from scratch as a detailed, step-by-step explanation:',
+    '1. Open with the direct answer — the exact figure, in rupees.',
+    '2. Explain how it is derived: walk through the component numbers from the verified data (income, expenses, allowance, variance, shares) in your own words.',
+    '3. Close with one short practical insight or suggestion based strictly on those numbers.',
+    '',
+    'Format: plain text, short paragraphs or hyphen bullets, no markdown headings. Keep the full reply under 220 words.',
+    `Today is ${todayLocal(user.settings.timezone)}.`,
+    `Verified data from tool "${tool}": ${JSON.stringify(toolData)}`,
+  ].join('\n');
+  return { systemPrompt };
+}
+
+function geminiContents(message, context) {
   const contents = [];
   for (const m of context) {
     contents.push({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] });
   }
-  contents.push({ role: 'user', parts: [{ text: userMessage }] });
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.llm.geminiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents,
-        generationConfig: { temperature: 0.3, maxOutputTokens: 300 },
-      }),
-    },
-  );
+  contents.push({ role: 'user', parts: [{ text: message }] });
+  return contents;
+}
+
+function geminiPayload(system, userMessage, context) {
+  return {
+    systemInstruction: { parts: [{ text: system }] },
+    contents: geminiContents(userMessage, context),
+    generationConfig: { temperature: 0.4, maxOutputTokens: 1024 },
+  };
+}
+
+function geminiUrl(model, streaming) {
+  const method = streaming ? 'streamGenerateContent?alt=sse' : 'generateContent';
+  return `https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}`;
+}
+
+// Streams the Gemini answer over SSE and forwards each text delta to `emit`.
+async function streamGemini(system, userMessage, context, emit) {
+  const model = config.llm.geminiModel;
+  const res = await fetch(geminiUrl(model, true), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.llm.geminiKey },
+    body: JSON.stringify(geminiPayload(system, userMessage, context)),
+  });
+  if (!res.ok) throw new Error(`Gemini API error ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  if (!res.body) throw new Error('Gemini returned no response stream');
+
+  // Response is SSE: lines of "data: {json}" separated by blank lines. Each
+  // json carries candidates[0].content.parts[*].text — a small text delta.
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let received = false;
+  for await (const chunk of res.body) {
+    buffer += decoder.decode(chunk, { stream: true });
+    const events = buffer.split('\n\n');
+    buffer = events.pop();
+    for (const evt of events) {
+      for (const line of evt.split('\n')) {
+        if (!line.startsWith('data:')) continue;
+        const raw = line.slice(5).trim();
+        if (!raw || raw === '[DONE]') continue;
+        let json;
+        try {
+          json = JSON.parse(raw);
+        } catch {
+          continue;
+        }
+        const text = json?.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join('');
+        if (text) {
+          received = true;
+          emit({ type: 'delta', text });
+        }
+      }
+    }
+  }
+  if (!received) throw new Error('Gemini returned no content');
+}
+
+async function callGemini(system, userMessage, context) {
+  const model = config.llm.geminiModel;
+  const res = await fetch(geminiUrl(model, false), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.llm.geminiKey },
+    body: JSON.stringify(geminiPayload(system, userMessage, context)),
+  });
   if (!res.ok) throw new Error(`Gemini API error ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const json = await res.json();
   const text = json?.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join(' ');

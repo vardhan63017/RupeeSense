@@ -387,13 +387,8 @@ export default function LandingPage() {
       <footer className="bg-[#FBFBFD] border-t border-[#E7E5EF]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-[#6A00F4] flex items-center justify-center text-white">
-              <IndianRupee className="w-3.5 h-3.5 stroke-[2.25]" />
-            </div>
-            <div className="leading-tight">
-              <span className="text-xs font-bold">RupeeSense</span>
-              <p className="text-[10px] text-[#7A7590]">Personal finance & daily money coach</p>
-            </div>
+            <img src="/rupeesense-logo.png" alt="RupeeSense" className="h-8 w-auto" />
+            <p className="text-[10px] text-[#7A7590] leading-tight">Personal finance &amp; daily money coach</p>
           </div>
           <div className="flex items-center gap-5 text-[11px] text-[#7A7590]">
             <a href="#features" className="hover:text-[#0D0D0F] transition-colors">Features</a>
